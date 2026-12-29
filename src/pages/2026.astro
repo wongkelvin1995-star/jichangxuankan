@@ -1,0 +1,99 @@
+---
+import Article from '../layouts/Article.astro';
+import { yuan, stats, brands, speedGroups, annualPacks, dedicated, verifyRangeText, STATS_DATE, speedAgeDays } from '../lib/data.mjs';
+import { N, names, countText, KIND_LABEL, foundedInfo, speedHour, miaokoStats, multiplierGroups, deviceGroups, cheapestLimited } from '../lib/topicview.mjs';
+
+const year = (b: any) => (foundedInfo(b).year ? String(foundedInfo(b).year) : '未写');
+const byYear: Record<string, any[]> = {};
+brands.forEach((b) => (byYear[year(b)] ||= []).push(b));
+const years = Object.keys(byYear).sort();
+const y2026 = byYear['2026'] ?? [];
+// 2026 年内的测速记录时间线，按测试时间从早到晚：比较完整的时间文字（日期加时刻），同一天内按时刻。
+// 日期是区间的记录（「2026-11-30 至 2026-12-02 之间」）按起始日排，彼此之间按测试时段。
+const events = brands.flatMap((b) => b.speed.map((s: any) => ({ b, s, date: (s.time.match(/\d{4}-\d{2}-\d{2}/) || [''])[0], isRange: /\d{4}-\d{2}-\d{2}\s*至/.test(s.time) }))).filter((e) => e.date.startsWith('2026')).sort((a, c) => (a.s.time < c.s.time ? -1 : a.s.time > c.s.time ? 1 : 0));
+const rangeEvents = events.filter((e) => e.isRange);
+const byMonth: Record<string, any[]> = {};
+events.forEach((e) => (byMonth[e.date.slice(0, 7)] ||= []).push(e));
+const months = Object.keys(byMonth).sort();
+// 带宽测速 = 品牌方批量测速 + 站长单节点测速；晚上指记录上标的时间在 20 点到 24 点之间。
+// 品牌方批量测速的资料没有注明时区（站长单节点测速写了北京时间），页面上不把它说成北京时间
+const bandwidth = events.filter((e) => e.s.type !== 'client-latency');
+const evening = bandwidth.filter((e) => { const h = speedHour(e.s); return h != null && h >= 20; });
+const miaoko = events.filter((e) => e.s.type === 'brand-miaoko');
+const july = miaoko.filter((e) => e.date.startsWith('2026-07'));
+const julyStats = miaokoStats(july);
+const julyAges = july.map((e) => speedAgeDays(e.b)).filter((d) => d != null) as number[];
+const withAnomalies = miaoko.filter((e) => e.s.anomalies);
+const mismatch = miaokoStats(miaoko).nodeMismatch;
+const forms = {
+  annual: brands.filter((b) => b.plans.annualPack.length),
+  unlimited: brands.filter((b) => b.plans.unlimited.length),
+  dedicated: brands.filter((b) => b.plans.dedicated.length),
+  multi: brands.filter((b) => b.cyclesOffered.includes('year2')),
+};
+const packPrices = annualPacks.map((a) => a.yearPrice), packGbs = annualPacks.map((a) => a.gb);
+const dedicated680 = dedicated.filter((d) => d.monthPrice === 680 && d.gb === 500);
+const p25 = brands.filter((b) => b.minMonth.price === 25).length;
+const le20 = brands.filter((b) => b.minMonth.price <= 20).length;
+// ItemList 与页面上的「成立时间」表一致：按成立年份从早到晚，同一年内保持表里的先后
+const itemList = { name: `${N} 家机场的成立年份`, items: years.flatMap((y) => byYear[y]).map((b) => ({ name: b.name, path: b.url })) };
+const faq = [
+  { q: '这是 2026 年机场推荐的排行榜吗？', a: `不是。这一页整理的是 2026 年里可以查证的事实：谁在哪一年成立、套餐长什么样、留下了哪些测速记录。本站没有对 ${N} 家做过同一条件下的全年测试，所以这里不按测试结果排名次；编辑部的推荐顺序和理由在<a href="/#rank">首页的推荐排行</a>。` },
+  { q: '2026 年的价格和现在一样吗？', a: `本站只有年底核对的这一版价格，没有年内的历史价格，所以无法说明 2026 年中各家有没有调过价。${verifyRangeText}，现在的价格以各品牌页为准。` },
+  { q: '2026 年的测速记录现在还能参考吗？', a: '可以参考各地区之间的相对关系和当时的异常节点，不能当作现在的速度。超过 90 天的记录在本站不计入“最近测速”一项。' },
+];
+---
+<Article path="/2026/" art="pavilion" artAlt="湖畔垂柳、红柱亭与白石拱桥" faq={faq} itemList={itemList}
+  lede={`${N} 家机场里有 ${y2026.length} 家成立于 2026 年，这一年同时留下了 ${events.length} 条测速记录。年底回看，哪些信息还立得住，哪些要重新核对，这一页按时间线整理出来。`}
+  related={['/2027/', '/samples/', '/reading/plan-change-recheck/', '/reading/evening-peak-evidence/']}>
+
+  <h2>{N} 家品牌的成立时间</h2>
+  <p class="sub">按成立年份从早到晚排列，不是推荐顺序。</p>
+  <div class="tbl"><table>
+    <thead><tr><th>成立年份</th><th class="n">家数</th><th>品牌</th></tr></thead>
+    <tbody>{years.map((y) => <tr><th>{y}</th><td class="n">{byYear[y].length}</td><td class="w">{byYear[y].map((b, i) => <>{i > 0 && '、'}<a href={b.url}>{b.name}</a>{foundedInfo(b).month && <small>（{foundedInfo(b).month} 月）</small>}</>)}</td></tr>)}</tbody>
+  </table></div>
+  <p>成立时间来自品牌资料，本站没有另行查证。{N} 家里 {y2026.length} 家成立于 2026 年，到年底运营不足一年。这对选择的影响很具体：没有跨年的记录可看，长周期付款的风险更高。逐家的成立时间和最长可预付周期对照，在<a href="/2027/">2027 机场推荐</a>的第二张表里。</p>
+
+  <h2>2026 年的套餐长什么样</h2>
+  <p>从年底这一版资料看，{N} 家的套餐结构很接近：</p>
+  <ul>
+    <li><strong>入门价集中在两个点。</strong>最低月付不超过 20 元的有 {le20} 家，正好 25 元的有 {p25} 家。常规档里最低的是 {yuan(stats.minMonth)}{cheapestLimited && `，${cheapestLimited.brand}另有一档月付 ${yuan(cheapestLimited.price)} 的限时档`}。</li>
+    <li><strong>年付小包。</strong>{countText(forms.annual.length)}提供，共 {annualPacks.length} 档，年付价从 {yuan(Math.min(...packPrices))} 到 {yuan(Math.max(...packPrices))}，每月 {Math.min(...packGbs)} 到 {Math.max(...packGbs)} GB。</li>
+    <li><strong>不限时流量包。</strong>{countText(forms.unlimited.length)}提供，共 {stats.unlimitedCount} 档。</li>
+    <li><strong>独享定制线路。</strong>{forms.dedicated.length} 家提供，其中 {dedicated680.length} 家标价 680 元每月、500 GB。</li>
+    <li><strong>两年付、三年付。</strong>{forms.multi.length} 家在价格表里直接列出了两年和三年的价格：{names(forms.multi)}。</li>
+    <li><strong>不限设备、1 倍倍率。</strong>{countText(deviceGroups.unlimited.length)}写了不限设备，各家写的范围见<a href="/vpn/devices/">多设备同时使用怎么选套餐</a>。倍率一栏 {multiplierGroups.allNodes.length} 家写明全部节点 1 倍{multiplierGroups.bare.length > 0 && `，${multiplierGroups.bare.length} 家只写了 1x、没有写范围`}{multiplierGroups.limited.length > 0 && `，${multiplierGroups.limited.length} 家的 1 倍只写到部分套餐`}，逐家原文在<a href="/clash/airports/">Clash 机场推荐</a>的倍率一节。</li>
+  </ul>
+  <p>结构接近，差别就在细节里：优惠码管不管用、退款怎么写、年付小包的线路是否一样。这些在<a href="/compare/">机场套餐对比</a>里可以并排看。</p>
+
+  <h2>2026 年测速记录时间线</h2>
+  <p class="sub">共 {events.length} 条，来自 {stats.withSpeed} 家品牌，按测试时间从早到晚排列，同一天的按时刻。{rangeEvents.length > 0 && `日期是区间的 ${rangeEvents.length} 条按起始日排，彼此之间按测试时段。`}口径不同的记录不能比较，这里只排时间。</p>
+  <div class="tbl"><table>
+    <thead><tr><th>月份</th><th>品牌</th><th>类型</th><th>时间</th></tr></thead>
+    <tbody>{months.flatMap((m) => byMonth[m].map((e, i) => <tr>{i === 0 && <th rowspan={byMonth[m].length} scope="rowgroup">{m}</th>}<td class="t"><a href={`${e.b.url}#speed`}>{e.b.name}</a></td><td class="t">{KIND_LABEL[e.s.type]}</td><td class="w">{e.s.time}</td></tr>))}</tbody>
+  </table></div>
+  <p>按月份数：{months.map((m) => `${+m.slice(5)} 月 ${byMonth[m].length} 条`).join('、')}。{rangeEvents.length > 0 && `日期是区间的记录按起始日计入，${[...new Set(rangeEvents.map((e) => +e.date.slice(5, 7)))].map((m) => `${m} 月里有 ${rangeEvents.filter((e) => +e.date.slice(5, 7) === m).length} 条是这样计入的`).join('，')}。`}带宽测速（品牌方批量测速和站长单节点测速）共 {bandwidth.length} 条，其中 {evening.length} 条标的时间在 20 点以后{evening.length > 0 && `（${evening.map((e) => e.b.name).join('、')}）`}；品牌方批量测速按图上标的时间，资料未注明时区。另有 {speedGroups.none.length} 家全年没有留下可核对的测速资料：{names(speedGroups.none)}。</p>
+
+  <h2>机场推荐 2026 年底回看：哪些还成立，哪些要重新核对</h2>
+  <h3>仍然成立的</h3>
+  <ul>
+    <li>各品牌年底这一版的价格、流量、优惠码范围和退款说法。{verifyRangeText}。</li>
+    {july.length > 0 && julyStats.us && <li>测速记录里各地区的相对关系：7 月的 {july.length} 份品牌方批量测速里，美国节点的速度中位数{julyStats.usLowest.length === july.length ? '都是' : `有 ${julyStats.usLowest.length} 份是`}五个地区里最低的（{julyStats.us.min} 到 {julyStats.us.max} MB/s）。</li>}
+    <li>当时登记的异常节点。{miaoko.length} 份品牌方批量测速里有 {withAnomalies.length} 份列出了异常节点，这说明图里没有把故障行删掉；测哪一天、发哪一张仍由品牌决定。</li>
+  </ul>
+  <h3>需要重新核对的</h3>
+  <ul>
+    {julyAges.length > 0 && <li>7 月的带宽读数。到统计基准日 {STATS_DATE} 已过去 {Math.min(...julyAges)} 到 {Math.max(...julyAges)} 天，不能当作现在的速度。</li>}
+    {mismatch.length > 0 && <li>节点数。{mismatch.map(({ b, s }) => `${b.name}的测速图是 ${s.nodes} 个节点，品牌资料写的是 ${b.network.nodeCount}${b.network.nodeCountPlus ? '+' : ''} 个`).join('；')}。复核办法见<a href="/reading/plan-change-recheck/">套餐变化后怎么复核推荐结论</a>。</li>}
+    <li>晚高峰表现。2026 年的 {bandwidth.length} 条带宽测速里只有 {evening.length} 条标的时间在 20 点以后，见<a href="/reading/evening-peak-evidence/">晚高峰测速记录能证明什么</a>。</li>
+  </ul>
+
+  <h2>从 2026 带到 2027 的三条经验</h2>
+  <ol>
+    <li><strong>新品牌先短周期。</strong>成立不满一年的品牌，资料里没有它跨年之后的记录。</li>
+    <li><strong>价格看原价。</strong>首单折扣只管第一次，长期成本由原价决定。</li>
+    <li><strong>证据看口径和日期。</strong>一条测速记录有没有用，取决于它是怎么测的、什么时候测的。</li>
+  </ol>
+  <p>按全年预算为明年做选择，接着看<a href="/2027/">2027 机场推荐</a>。</p>
+</Article>

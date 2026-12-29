@@ -1,0 +1,95 @@
+---
+import Article from '../../layouts/Article.astro';
+import { monthOffers, annualPacks, yuan } from '../../lib/data.mjs';
+import { N, names, countText, deviceGroups, sysGroups, otherDeviceText, subNeedSupport, cheapestFor, coverRows } from '../../lib/topicview.mjs';
+import { page } from '../../lib/registry.mjs';
+
+// 用量估算：每人每天的用量（GB）
+const profiles = [
+  { lv: '轻度', who: '轻度：网页、聊天、AI 工具', day: 0.5 },
+  { lv: '中度', who: '中度：加上每天 1 小时 1080p 视频', day: 3 },
+  { lv: '重度', who: '重度：每天 3 小时 1080p 视频', day: 8 },
+];
+const [, mid, heavy] = profiles;
+const people = [1, 2, 3, 4];
+const need = (day: number, n: number) => Math.ceil((day * 30 * n) / 10) * 10;
+// 每个组合由哪几部分相加：n 个人（或一台电视）按哪一档强度。「估算需要」和表下的算式都从 parts 算，不另写数字
+const cases = [
+  { h: '一个人，手机加电脑', parts: [{ what: '1 人', p: mid, n: 1 }] },
+  { h: '两个人，各自手机加一台共用电脑', parts: [{ what: '2 人', p: mid, n: 2 }] },
+  // 四口人里 3 人按中度；第 4 人连同电视合计一份重度用量（估算表「重度」一行的 1 人格）
+  { h: '一家四口，含一台电视', parts: [{ what: '3 人', p: mid, n: 3 }, { what: '第 4 人连同电视', p: heavy, n: 1 }] },
+].map((c) => { const gb = c.parts.reduce((s, x) => s + need(x.p.day, x.n), 0); return { ...c, gb, ...cheapestFor(gb) }; });
+// 算式：「3 人按中度（每人每天 3 GB，约 270 GB），第 4 人连同电视按重度（每天 8 GB，约 240 GB），合计 510 GB」
+const partText = (x: any) => `${x.what}按${x.p.lv}（${x.n > 1 ? '每人' : ''}每天 ${x.p.day} GB，约 ${need(x.p.day, x.n)} GB）`;
+const formula = (c: any) => `“${c.h}”是 ${c.parts.map(partText).join('，')}${c.parts.length > 1 ? `，合计 ${c.gb} GB` : ''}`;
+// 逐家表用「两个人」那一格的用量
+const coverGb = need(mid.day, 2);
+const cover = coverRows(coverGb);
+const coverPrices = cover.filter((r) => r.price != null).map((r) => r.price as number);
+const packGbs = annualPacks.map((a) => a.gb);
+const needSupport = subNeedSupport.length;
+const D = deviceGroups;
+// 设备数原文逐字相同的品牌才合并成一句引用
+const quoteOf = (list: any[]) => (list.length > 0 && new Set(list.map((b) => b.client.devices)).size === 1 ? list[0].client.devices : null);
+const loginNote = !D.login.length ? '' : quoteOf(D.login) ? `${names(D.login)}的原文是“${quoteOf(D.login)}”，说的是登录设备数` : `${names(D.login)}写的是登录设备数`;
+const faq = [
+  { q: '不限设备，是不是可以把账号分给朋友用？', a: `${N} 家的资料都没有写允许或禁止共享账号，能不能这样用要问客服。可以确定的是流量共用：一个人下载，所有人的额度一起减少。` },
+  { q: '电视和游戏机怎么用？', a: '这类设备大多装不了代理客户端，这是常见情况，本站没有逐款核对。两个办法：在路由器上配置，让全屋设备都走代理；或者在电脑上开启局域网共享，让电视把代理服务器指向电脑。两种都需要订阅链接和一点动手能力。' },
+  { q: '手机和电脑能同时在线吗？', a: `${countText(D.unlimited.length)}在资料里写了不限设备${loginNote ? `，其中${loginNote}` : ''}。每台设备都要单独登录或导入订阅。` },
+];
+---
+<Article path="/vpn/devices/" art="study" artAlt="窗前书案上的书册、笔筒与红梅" faq={faq}
+  lede={`VPN 多设备怎么选，先看套餐限的是什么。传统 VPN 的套餐写的是能同时连几台设备（这是这类产品的常见做法，本站没有逐家核对），机场正好相反：${countText(D.unlimited.length)}在资料里写了不限设备，所有设备共用一份流量。多设备用户要算的不是“能连几台”，而是“一共要多少 GB”。`}
+  related={['/vpn/', '/clients/', '/reading/same-price-traffic/', '/reading/plan-forms-differences/']}>
+
+  <h2>按人数估算每月需要多少流量</h2>
+  <p class="sub">每格是 30 天的估算值，取整到 10 GB。估算口径：网页和聊天每天约 0.5 GB，1080p 视频每小时约 2.5 GB。</p>
+  <div class="tbl"><table>
+    <thead><tr><th>使用强度</th>{people.map((n) => <th class="n">{n} 人</th>)}</tr></thead>
+    <tbody>{profiles.map((p) => <tr><th>{p.who}</th>{people.map((n) => <td class="n">{need(p.day, n)} GB</td>)}</tr>)}</tbody>
+  </table></div>
+  <p>家里每个人的强度不同时，分别查出来再相加。视频是决定性的一项，电视上的 4K 视频每小时约 7 GB，看一小时相当于一个轻度用户两周的用量。</p>
+
+  <h2>多设备机场推荐先看总流量：三个常见组合</h2>
+  <p class="sub">不是推荐顺序。每个组合从 {monthOffers.length} 档常规月付套餐里取流量够用、月付最低的一档，限时档不算；同价时流量多的在前，再按品牌名。</p>
+  <div class="tbl"><table>
+    <thead><tr><th>组合</th><th class="n">估算需要</th><th>流量够用的最低月付常规档</th></tr></thead>
+    <tbody>{cases.map((c) => <tr><th>{c.h}</th><td class="n">{c.gb} GB</td><td class="w">{c.pick ? <><a href={c.pick.url}>{c.pick.brand}</a> {c.pick.plan}，{yuan(c.pick.price)}，{c.pick.gb} GB{c.ties.length > 0 && <small>（另有 {c.ties.length} 档同价：{c.ties.map((o: any) => `${o.brand}${o.plan}`).join('、')}）</small>}{c.limitedCheaper.length > 0 && <small><br />{c.limitedCheaper.map((o: any) => `${o.brand}另有一档限时档“${o.plan}”，${o.gb} GB、月付 ${yuan(o.price)}`).join('；')}，不算常规档</small>}</> : '没有单档能覆盖'}</td></tr>)}</tbody>
+  </table></div>
+  <p class="small">“估算需要”一列按上一张表的强度相加：{cases.map(formula).join('；')}。</p>
+  <p class="small">这只是价格上的起点，不是推荐结论。自己的数字可以在<a href="/#filter">首页筛选表</a>的“每月至少”里填。</p>
+
+  <h2>机场设备数限制：{N} 家的资料原文</h2>
+  <p class="sub">最后一列是每家流量不少于 {coverGb} GB（上表“两个人”的估算）的最低月付常规档。</p>
+  <div class="tbl pin"><table>
+    <thead><tr><th>品牌</th><th>设备数（资料原文）</th><th>够 {coverGb} GB 的最低档</th><th class="n">月付</th></tr></thead>
+    <tbody>{cover.map((r) => <tr><th><a href={r.url}>{r.brand}</a></th><td class="w">{r.devices}</td><td class="t">{r.plan ? <>{r.plan}<small>（{r.gb} GB）</small></> : '没有够用的档'}</td><td class="n nw">{r.price != null ? yuan(r.price) : ''}</td></tr>)}</tbody>
+  </table></div>
+  <p>{coverPrices.length === N ? `${N} 家都有` : `${N} 家里有 ${coverPrices.length} 家有`}够 {coverGb} GB 的常规档，月付从 {yuan(Math.min(...coverPrices))} 到 {yuan(Math.max(...coverPrices))}。各家支持哪些系统、哪几家提到路由器，不在这张表里，见<a href="/clients/">客户端知识中心</a>的系统对照表。</p>
+
+  <h2>机场不限设备，各家写的范围不一样</h2>
+  <p>{countText(D.unlimited.length)}写了不限设备，但说到哪些套餐、指的是什么，写法不同：</p>
+  <ul>
+    {D.allPlans.length > 0 && <li><strong>写明全部套餐的 {D.allPlans.length} 家。</strong>{D.allPlans.map((b) => `${b.name}“${b.client.devices}”`).join('，')}。</li>}
+    {D.cycleOnly.length > 0 && <li><strong>把范围写在周期套餐上的 {D.cycleOnly.length} 家。</strong>{D.cycleOnly.map((b) => `${b.name}“${b.client.devices}”`).join('；')}。{D.limited.length > 0 && `带台数限制的只有${names(D.limited)}这一句。`}</li>}
+    {D.login.length > 0 && <li><strong>写登录设备数的 {D.login.length} 家。</strong>{loginNote}，没有写同时在线。</li>}
+    {D.plain.length > 0 && <li><strong>其余 {D.plain.length} 家只写了不限，没有说范围。</strong>流量包、年付小包是不是同样不限，资料没有写。买这两类套餐给多台设备用之前先问客服，见<a href="/reading/plan-forms-differences/">同一品牌不同套餐形态的条件差异</a>。</li>}
+  </ul>
+  <p>路由器和 Linux 是另一回事：资料的支持系统或设备数里写了路由器、软路由的有 {sysGroups.router.length} 家{otherDeviceText(false) && `，${otherDeviceText(false)}`}；写明支持 Linux 的有 {sysGroups.linux.length} 家。名单在<a href="/clients/">客户端知识中心</a>的系统对照表里。其余品牌没有写支持，要自己拿订阅链接去配，能不能用以客服答复为准。</p>
+  <p>设备数只是机场和 VPN 的差别之一，计费、协议、分流这几项的对照见<a href="/vpn/compare/">{page('/vpn/compare/').h1}</a>。</p>
+
+  <h2>多设备的三种接法</h2>
+  <ol>
+    <li><strong>每台设备各装客户端。</strong>最简单。手机、电脑分别登录同一个账号。适合两三台设备。</li>
+    <li><strong>路由器统一代理。</strong>在路由器上配置一次，家里所有设备包括电视都能用。需要支持代理插件的路由器或软路由，以及订阅链接。全屋流量都会计入套餐，要做好分流，否则国内视频也会走代理。</li>
+    <li><strong>电脑共享给局域网。</strong>在电脑的客户端里打开“允许局域网连接”，其他设备把代理服务器填成这台电脑的地址。适合临时给电视或游戏机用，电脑关机就失效。</li>
+  </ol>
+  <p>后两种都要用到订阅链接。{countText(needSupport)}在资料里写了第三方客户端的订阅要先联系客服，买之前问清楚，见<a href="/clients/">客户端知识中心</a>。</p>
+
+  <h2>多设备用户最容易踩的两个地方</h2>
+  <ul>
+    <li><strong>流量被后台吃掉。</strong>电脑上的系统更新、网盘同步、游戏下载如果走了代理，会很快把额度用完。确认客户端是规则分流模式，不是全局。</li>
+    <li><strong>买了小包给全家用。</strong>年付小包每月 {Math.min(...packGbs)} 到 {Math.max(...packGbs)} GB，估算表里一个中度用户就要 {need(mid.day, 1)} GB，逐档流量见<a href="/reading/annual-under-100/">年付 100 元以内的小包</a>。</li>
+  </ul>
+</Article>

@@ -1,0 +1,55 @@
+{
+  "_note": "测速证据索引。品牌数值以 20 份品牌 MD 为唯一来源，本文件只记录『有哪类证据、什么口径、能否比较』，不重复抄录分地区数值，避免两处数据漂移。参照样本数值为读图转录，发布前需对图复核。",
+  "generated": "2026-12-22",
+  "comparabilityGroups": {
+    "G1": "品牌方 MiaoKo 批量测速：珠海联通 9 Gbps 测试线路、32 线程、VLESS。读数反映带宽上限，只在组内同口径比较",
+    "G2": "客户端节点延迟截图：站长提供，2026-11-30 至 12-02 之间，中国（未注明省市与运营商），只有延迟，没有带宽。各家测试时段不同，不做跨品牌排名",
+    "G3": "站长 IPCheck.ing（Cloudflare）单节点测速：2026-11-10，单个节点、单次读数",
+    "G4": "本站指定报告：灵动云 2026-12-21 广州电信早间 Cloudflare 测速（发布稿）",
+    "G0": "暂无测速资料，页面显示『待观察实测中』",
+    "REF": "第三方参照样本：FFQ.LA Test Center 水印的 MiaoKo 单线程测速图，不属于 20 家品牌中的任何一家"
+  },
+  "brands": [
+    { "slug": "kuajie", "name": "跨界云", "groups": ["G1"], "records": [{ "type": "brand-miaoko", "time": "2026-07-19 16:18", "nodes": 50, "anomalies": "台湾 TWN03 速度为 0", "unlock": "2026-07-19 16:07 YouTube/Netflix/Disney+ 50/50" }] },
+    { "slug": "lingmao", "name": "灵猫网络", "groups": ["G1"], "records": [{ "type": "brand-miaoko", "time": "2026-07-19 17:24", "nodes": 50, "anomalies": "无", "unlock": "2026-07-19 18:18 YouTube/Netflix/Disney+ 50/50" }] },
+    { "slug": "shanyue", "name": "闪跃", "groups": ["G1"], "records": [{ "type": "brand-miaoko", "time": "2026-07-18 21:18", "nodes": 50, "timeBand": "晚高峰", "anomalies": "新加坡 Singapore08 平均 9.60 KB/s", "unlock": "2026-07-18 21:19 YouTube/Netflix/Disney+ 50/50" }] },
+    { "slug": "weifeng", "name": "微风网络", "groups": ["G1"], "records": [{ "type": "brand-miaoko", "time": "2026-07-19 18:38", "nodes": 50, "anomalies": "台湾 02 速度为 0；日本 05 只有 8 KB/s", "unlock": "2026-07-19 18:29 YouTube/Netflix/Disney+ 50/50", "flag": "品牌节点总数写 53，测速样本为 50" }] },
+    { "slug": "weitu", "name": "唯兔云", "groups": ["G1"], "records": [{ "type": "brand-miaoko", "time": "2026-05-02 18:21", "nodes": 63, "anomalies": "马来 02 速度为 0；日本 04 无延迟读数", "flag": "资料写 65 个节点、欧洲 3 个；测速图为 63 个节点、欧洲 5 个另有巴西 1 个，口径不一致，待核实；测速距今已 7 个多月" }] },
+    { "slug": "wuyou", "name": "无忧连接", "groups": ["G1"], "records": [{ "type": "brand-miaoko", "time": "2026-07-18 21:40", "nodes": 50, "timeBand": "晚高峰", "anomalies": "新加坡 SIN-02 平均 17.59 KB/s", "unlock": "2026-07-18 21:47 YouTube 49/50（HKG-01 送中），Netflix/Disney+ 50/50" }] },
+    { "slug": "firefly", "name": "Firefly", "groups": ["G1"], "records": [{ "type": "brand-miaoko", "time": "2026-07-16 01:14", "nodes": 49, "timeBand": "凌晨", "anomalies": "香港0001 速度为 0；新加坡0004 6.40 KB/s；缺美国0007", "unlock": "2026-07-17 AI：OpenAI 31/49、Copilot 0/49、Gemini 34/49、Meta AI 49/49；流媒体：YouTube 48/49、Netflix/Disney+ 49/49" }] },
+    { "slug": "dalaoyun", "name": "大佬云", "groups": ["G1"], "records": [{ "type": "brand-miaoko", "time": "2026-09-23 15:13", "nodes": 60, "anomalies": "日本 05、06、09 无延迟读数、速度为 0", "flag": "同写珠海联通 9 Gbps / 32 线程，但各区速度中位数只有 13–24 MB/s、香港 TLS 延迟 28 ms，与同组其余 7 家量级明显不同，测试线路与线程数待核实，核实前不与同组并列比较" }] },
+    { "slug": "muguang", "name": "暮光加速", "groups": ["G2"], "records": [{ "type": "client-latency", "time": "2026-11-30~12-02 01:00–02:00", "timeBand": "凌晨", "nodes": 60, "responded": 60, "avgMs": 71.8 }] },
+    { "slug": "tiziyun", "name": "梯子云", "groups": ["G2"], "records": [{ "type": "client-latency", "time": "2026-11-30~12-02 14:00–15:00", "timeBand": "下午", "nodes": 49, "responded": 48, "avgMs": 81.8, "flag": "截图只识别出 49 个节点，日本仅见 1 个且超时" }] },
+    { "slug": "flycat", "name": "飞猫云", "groups": ["G2"], "records": [{ "type": "client-latency", "time": "2026-11-30~12-02 11:00–12:00", "timeBand": "午间", "nodes": 19, "responded": 18, "avgMs": 73.1, "flag": "样本只有 19 个节点，品牌节点总数 63" }] },
+    { "slug": "yinxingren", "name": "隐形人", "groups": ["G2", "G3"], "records": [
+      { "type": "client-latency", "time": "2026-11-30~12-02 07:00–08:00", "timeBand": "早间", "nodes": 60, "responded": 57, "avgMs": 74.0 },
+      { "type": "owner-ipcheck", "time": "2026-11-10 11:43", "node": "香港03", "downMbps": 516.73, "upMbps": 336.76, "latencyMs": 138.45, "jitterMs": 4.19 }
+    ] },
+    { "slug": "flyv", "name": "飞V", "groups": ["G2", "G3"], "records": [
+      { "type": "client-latency", "time": "2026-11-30~12-02 17:00–18:00", "timeBand": "傍晚", "nodes": 60, "responded": 59, "avgMs": 39.6 },
+      { "type": "owner-ipcheck", "time": "2026-11-10 12:09", "node": "新加坡节点", "downMbps": 900.07, "upMbps": 529.03, "latencyMs": 23.9, "jitterMs": 2.38 }
+    ] },
+    { "slug": "wavenet", "name": "浪网", "groups": ["G3"], "records": [{ "type": "owner-ipcheck", "time": "2026-11-10 13:31", "node": "香港节点", "downMbps": 218.92, "upMbps": 3.47, "latencyMs": 112.75, "jitterMs": 48.49 }] },
+    { "slug": "lingdongyun", "name": "灵动云", "groups": ["G4"], "note": "2026-12-30 站长答复原话：『先删掉导语说法』。据此删去了资料导语里『并附 2026-11-29 晚高峰 60 个节点延迟实测……和两次站长测速记录』一句；标题里的『，晚高峰 60 节点延迟实测』是同一个说法，由主代理一并删去（未经站长逐项确认）。下面 withdrawn 里的两条记录只见于旧版 MD，不属于本次资料：原样归档，站内任何页面都不读、不使用其中的数值；品牌页显示暂无测速记录。以后站长补发测速一节原文时再决定是否恢复。", "withdrawn": [
+      { "type": "client-latency", "time": "2026-11-29 20:00–21:00", "timeBand": "晚高峰", "nodes": 60, "responded": 60, "avgMs": 41.8, "flag": "本次提供的 MD（2026-12-22 版）正文已无第十节，原来只有导语提到这组数据；完整表格只在旧版 MD 里" },
+      { "type": "owner-ipcheck", "time": "2026-11-10 10:54", "node": "日本5", "downMbps": 191.43, "upMbps": 2.17, "latencyMs": 107.85, "jitterMs": 121.6, "flag": "同样只在旧版 MD" }
+    ], "records": [
+      { "type": "site-report", "time": "2026-12-21 07:00–08:00", "timeBand": "早间", "line": "广州电信", "source": "speedtest/灵动云_20261221_节点测速博客发布稿.md", "flag": "发布稿措辞偏宣传，上线前需按数据重写；台北数据仅见于发布稿。站内目前没有使用这份报告" }
+    ] },
+    { "slug": "quanqiuyun", "name": "全球云", "groups": ["G0"], "records": [] },
+    { "slug": "shenxing", "name": "神行云", "groups": ["G0"], "records": [] },
+    { "slug": "stardream", "name": "星岛梦", "groups": ["G0"], "records": [] },
+    { "slug": "sogo", "name": "Sogo云", "groups": ["G0"], "records": [] },
+    { "slug": "guangsu", "name": "光速云", "groups": ["G0"], "records": [] }
+  ],
+  "referenceCharts": [
+    { "id": "REF-01", "file": "materials/speed-charts/ref-01_20261029-2220_zhongshan-telecom_39rows.webp", "maskedSubscription": "*.*.lol-6988", "time": "2026-10-29 22:20:50", "timeBand": "晚高峰", "line": "华南-中山电信 1 Gbps 单线程", "rows": 39, "noLatencyRows": 7, "zeroSpeedWithLatency": 3, "maxAvgSpeed": "2.70 MB/s", "protocols": ["VLESS", "Shadowsocks"], "multipliers": "x0.01、x0.5、x5", "identifiers": "含一行 Telegram 频道信息；6 个无读数节点带 [IPv6] 标注", "matchesAnyOf20Brands": false },
+    { "id": "REF-02", "file": "materials/speed-charts/ref-02_20261101-2226_shaanxi-mobile_27rows.webp", "maskedSubscription": "*.xyz-3467", "time": "2026-11-01 22:26:36", "timeBand": "晚高峰", "line": "华北-陕西移动 2000 Mbps 单线程", "rows": 27, "noLatencyRows": 0, "zeroSpeedWithLatency": 1, "maxAvgSpeed": "21.19 MB/s", "protocols": ["VLESS"], "multipliers": "未标注", "identifiers": "14 个地区，含澳门、荷兰、加拿大、印度尼西亚", "matchesAnyOf20Brands": false },
+    { "id": "REF-03", "file": "materials/speed-charts/ref-03_20261104-2025_zhongshan-telecom_38rows.webp", "maskedSubscription": "*.*.xyz-4412", "time": "2026-11-04 20:25:16", "timeBand": "晚高峰", "line": "华南-中山电信 1 Gbps 单线程", "rows": 38, "noLatencyRows": 0, "zeroSpeedWithLatency": 0, "maxAvgSpeed": "32.20 MB/s", "protocols": ["VLESS", "Hysteria2", "AnyTLS"], "multipliers": "16 个节点标 x3.0，其余未标", "identifiers": "标 x3.0 的 16 个节点 8.37–32.20 MB/s；未标的 22 个节点 6.40 KB/s–10.46 MB/s", "matchesAnyOf20Brands": false },
+    { "id": "REF-04", "file": "materials/speed-charts/ref-04_20261107-1810_zhuhai-unicom_21rows.webp", "maskedSubscription": "*.*.shop-6745", "time": "2026-11-07 18:10:17", "timeBand": "傍晚", "line": "华南-珠海联通 2 Gbps 单线程", "rows": 21, "noLatencyRows": 4, "zeroSpeedWithLatency": 0, "maxAvgSpeed": "13.87 MB/s", "protocols": ["VLESS"], "multipliers": "0.3X–2.8X", "identifiers": "节点名带 HK> / CN2> 入口前缀", "matchesAnyOf20Brands": false },
+    { "id": "REF-05", "file": "materials/speed-charts/ref-05_20261107-2315_zhongshan-telecom_33rows.webp", "maskedSubscription": "*.*.wiki-4016", "time": "2026-11-07 23:15:11", "timeBand": "晚高峰末段", "line": "华南-中山电信 1 Gbps 单线程", "rows": 33, "noLatencyRows": 12, "zeroSpeedWithLatency": 0, "maxAvgSpeed": "47.86 MB/s", "protocols": ["VLESS", "Hysteria2"], "multipliers": "部分节点标 3X", "identifiers": "前两行是提示信息并写有另一家服务的官网域名；12 行无读数里 2 行是提示信息、10 行是节点", "matchesAnyOf20Brands": false },
+    { "id": "REF-06", "file": "materials/speed-charts/ref-06_20261109-2120_zhongshan-telecom_55rows.webp", "maskedSubscription": "*.*.xyz-2438", "time": "2026-11-09 21:20:10", "timeBand": "晚高峰", "line": "华南-中山电信 1 Gbps 单线程", "rows": 55, "noLatencyRows": 2, "zeroSpeedWithLatency": 1, "maxAvgSpeed": "63.75 MB/s", "protocols": ["VLESS", "Shadowsocks"], "multipliers": "0.05×、0.07×、0.5×、1.1×", "identifiers": "同一批落地分三档倍率重复出现；1.1× 的 Shadowsocks 组 TLS RTT 14–186 ms，VLESS 组 136–1269 ms", "matchesAnyOf20Brands": false },
+    { "id": "REF-07", "file": "materials/speed-charts/ref-07_20261109-2206_zhongshan-telecom_18rows.webp", "maskedSubscription": "*.*.xyz-1201", "time": "2026-11-09 22:06:47", "timeBand": "晚高峰", "line": "华南-中山电信 1 Gbps 单线程", "rows": 18, "noLatencyRows": 1, "zeroSpeedWithLatency": 0, "maxAvgSpeed": "51.72 MB/s", "protocols": ["VLESS"], "multipliers": "0.5、0.7、1.5、1.7、3.0", "identifiers": "节点名带地区、线路叫法和倍率：带『直连』的 6 个节点标 0.5 或 0.7，带『优化』或『中转』的 6 个节点标 1.5 或 1.7，另有 6 个中转节点标 3.0；标 0.5 的 5 个节点从无读数到 3.28 MB/s，标 3.0 的 6 个节点 801.88 KB/s–51.72 MB/s", "matchesAnyOf20Brands": false },
+    { "id": "REF-08", "file": "materials/speed-charts/ref-08_20261111-1949_zhongshan-telecom_45rows.webp", "maskedSubscription": "vq.*.*.id-3361", "time": "2026-11-11 19:49:40", "timeBand": "晚高峰前段", "line": "华南-中山电信 1 Gbps 单线程", "rows": 45, "noLatencyRows": 0, "zeroSpeedWithLatency": 0, "maxAvgSpeed": "67.20 MB/s", "protocols": ["VLESS"], "multipliers": "free、1x、2x、3x、4x、5x", "identifiers": "香港 5x 的 4 个节点 35.49–67.20 MB/s，香港 1x 的 3 个节点 138.20 KB/s–5.11 MB/s；其余 8 个 5x 节点里有 4 个只有 150.40 KB/s–1.45 MB/s，韩国有一个 1x 节点是 6.38 MB/s；2 个节点名带『维护中』", "matchesAnyOf20Brands": false }
+  ]
+}

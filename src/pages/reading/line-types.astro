@@ -1,0 +1,96 @@
+---
+// 这一页独有的表：20 家线路说明与协议的原文对照（按推荐顺序，页头由布局输出排序说明）。
+// 名词解释只说每个词指哪一段，不替任何一种线路下快慢的结论；品牌没写的写「资料未写」。
+import Article from '../../layouts/Article.astro';
+import { lineRows } from '../../lib/analysis.mjs';
+import { N, lineTypes, peak } from '../../lib/articleview.mjs';
+import { page } from '../../lib/registry.mjs';
+import { zhGap } from '../../lib/brandview.mjs';
+
+// 链到别的页面时，链接文字取那一页现在的 H1
+const h = (path: string) => page(path).h1;
+const rows = lineRows;
+const nm = (list: any[]) => list.map((x) => x.name ?? x.brand).join('、');
+const has = (re: RegExp) => rows.filter((r) => re.test(r.line));
+const iplc = has(/IPLC/), iepl = has(/IEPL/), bgp = has(/BGP/), relay = has(/中转/);
+const both = rows.filter((r) => /IPLC/.test(r.line) && /IEPL/.test(r.line));
+const protoCount: Record<string, number> = {};
+rows.forEach((r) => ['VLESS', 'Shadowsocks', 'Trojan', 'Hysteria2'].forEach((p) => { if (r.protocol.includes(p)) protoCount[p] = (protoCount[p] || 0) + 1; }));
+// 逐地区写了线路的品牌（资料里有「各地区线路」一行的），以及它们每个地区写的是什么：照录原文，只去掉节点数
+const perRegion = lineTypes.perRegion;
+const regionLines = (b: any) => b.network.perRegionLines.map((l: string) => l.replace(/\s*x\s*\d+\s*个?\s*节点$/, '').replace('：', ' ')).join('、');
+// 没有逐地区列线路的品牌里，线路说明用了「全 IPLC 专线」「全节点 IEPL 专线」这类整体说法的；引号里的写法从原文里取，不另写
+const WHOLE = /全(?:节点)?\s*(?:IPLC|IEPL)\s*专线/g;
+const notPerRegion = rows.filter((r) => !perRegion.some((b: any) => b.slug === r.slug));
+const allLine = notPerRegion.filter((r) => r.line.match(WHOLE));
+const allPhrases = [...new Set(allLine.flatMap((r) => r.line.match(WHOLE) ?? []))];
+const noScope = notPerRegion.length - allLine.length;
+const hk = lineTypes.hkTls;
+const hkNear = hk.filter((x: any) => x.tlsMs >= 100 && x.tlsMs <= 110);
+// 「原生 IP」「家宽 IP」在资料里出现在两个地方：套餐名称或说明，品牌页“流媒体与 AI”一栏的 IP 说明。
+// 两处有重复的品牌，分两句写、不相加；各家的原话照录，不替它们归类。
+const { ipPlans, ipPlanBrands, ipNotes, ipNoteBrands } = lineTypes;
+const ipPlanText = ipPlans.map((x: any) => `${x.brand}“${x.plan}”${x.clause ? `（${x.clause}）` : ''}`).join('、');
+const ipNoteText = ipNotes.map((g: any) => `${nm(g.brands)}写的是“${g.text}”`).join('，');
+const ipBoth = ipPlanBrands.filter((b: any) => ipNoteBrands.includes(b));
+const ipAnswer = [
+  ipPlans.length ? `套餐名称或说明里写到的有 ${ipPlanBrands.length} 家的 ${ipPlans.length} 档：${ipPlanText}。` : '',
+  ipNoteBrands.length ? `品牌页“流媒体与 AI”一栏的 IP 说明里写到的有 ${ipNoteBrands.length} 家：${ipNoteText}。` : '',
+  ipBoth.length ? `${nm(ipBoth)}两处都有，两个家数不能相加。` : '',
+].join('');
+const faq = [
+  { q: 'IPLC 一定比中转快吗？', a: `资料回答不了。${N} 家里线路说明写到中转的有 ${relay.length} 家${relay.length ? `（${nm(relay)}）` : ''}，资料库里没有同一时间、同一线路下专线对中转的测速。速度还取决于带宽和同时在用的人数，这两项资料未写。` },
+  { q: '家宽 IP、原生 IP 是什么？', a: `这两个词说的是节点出口 IP 的类型，和数据走哪条线路是两回事。资料里它们出现在两个地方。${ipAnswer}各家没有解释具体含义，要用的话买之前问客服。` },
+  { q: '协议要怎么选？', a: '协议由订阅决定，客户端照着用。要留意的是客户端支不支持，各家的协议和对内核的要求见<a href="/clash/airports/">' + h('/clash/airports/') + '</a>。' },
+];
+---
+<Article path="/reading/line-types/" art="pine" artAlt="云海之上的山崖与古松" faq={faq}
+  lede={`${N} 家机场的线路说明里，写到 IPLC 的有 ${iplc.length} 家，写到 IEPL 的有 ${iepl.length} 家，提到 BGP 的有 ${bgp.length} 家。IPLC 机场、IEPL 机场这些叫法，说的是数据从国内到境外走哪条路。这不是一份专线机场推荐名单：线路名称都是品牌自述，本站没有独立验证。下面先讲名词，再列各家怎么标，最后说自己能验证什么。`}
+  related={['/reading/plan-forms-differences/', '/reading/latency-is-not-speed/', '/reading/rate-multiplier-traffic/', '/clash/airports/']}>
+
+  <h2>一条线路分三段</h2>
+  <p>设备连到境外网站，中间经过三段：从你家到机场的入口服务器，从入口到出口服务器（跨境），从出口到目标网站。线路类型说的主要是中间那一段。</p>
+  <div class="tbl"><table>
+    <thead><tr><th>名词</th><th>指什么</th><th>说的是哪一段</th></tr></thead>
+    <tbody>
+      <tr><th>直连</th><td class="w">设备直接连境外服务器，跨境段走公共互联网</td><td class="w">没有国内入口这一段</td></tr>
+      <tr><th>中转</th><td class="w">先连国内入口，再由入口转发到境外，跨境段仍走公网</td><td class="w">第一段和第二段</td></tr>
+      <tr><th>IPLC</th><td class="w">国际私有租用线路，入口和出口之间是点对点专线</td><td class="w">第二段</td></tr>
+      <tr><th>IEPL</th><td class="w">国际以太网专线，同样是入口和出口之间的点对点专线</td><td class="w">第二段</td></tr>
+      <tr><th>BGP</th><td class="w">入口服务器同时接入多家运营商，自动选路</td><td class="w">第一段</td></tr>
+    </tbody>
+  </table></div>
+  <p>所以“IEPL 专线 + BGP 优化”这种写法并不重复：BGP 说的是你到入口那一段，IEPL 说的是入口到出口那一段。</p>
+
+  <h2>IPLC 和 IEPL 的区别</h2>
+  <p>两个词说的都是入口到出口之间的专线，名称上的差别在承载方式：IPLC 是租用线路，IEPL 是以太网专线。{N} 家里只写 IPLC 的有 {iplc.length - both.length} 家，只写 IEPL 的有 {iepl.length - both.length} 家，两个词都出现的有 {both.length} 家{both.length > 0 && `（${nm(both)}）`}。</p>
+  <p>两者用起来有什么不同，资料未写；资料库里也没有能把两者分开比较的测速。看到这两个词，知道它们指的是同一段就够了，不必为其中一个多付钱。</p>
+
+  <h2>{N} 家机场的线路与协议标注</h2>
+  <p class="sub">以下全部是品牌资料里的自述，本站没有独立验证。</p>
+  <div class="tbl"><table>
+    <thead><tr><th>品牌</th><th>线路说明</th><th>协议</th><th class="n">节点</th></tr></thead>
+    <tbody>{rows.map((r) => <tr><th><a href={`${r.url}#network`}>{r.brand}</a></th><td class="w">{r.line}</td><td class="t">{r.protocol}</td><td class="n">{r.nodes}</td></tr>)}</tbody>
+  </table></div>
+  <p>协议方面，{Object.entries(protoCount).sort((a, b) => b[1] - a[1]).map(([p, n]) => `提到 ${p} 的有 ${n} 家`).join('，')}。</p>
+
+  <h2>标注里要留意的三种写法</h2>
+  <ul>
+    {perRegion.length > 0 && <li><strong>按地区区分。</strong>{N} 家里逐地区列出线路的有 {perRegion.length} 家。{perRegion.map((b: any) => <><a href={`${b.url}#network`}>{b.name}</a>{zhGap(b.name, '写')}写的是：{regionLines(b)}。</>)}其余 {notPerRegion.length} 家的资料没有逐地区说明。{allLine.length > 0 && <>其中 {allLine.length} 家的线路说明里有{allPhrases.map((x) => `“${x}”`).join('')}这样的整体说法：{allLine.map((r, i) => <>{i > 0 && '、'}<a href={`${r.url}#network`}>{r.brand}</a></>)}，原文在上表。</>}{noScope > 0 && `${allLine.length > 0 ? '另外' : '这'} ${noScope} 家的线路说明既没有分地区，也没有写“全”，各地区是不是同一种线路，资料未写。`}</li>}
+    <li><strong>按档位或套餐类型区分。</strong>有的品牌不同档位标的线路不同，有的年付小包和周期套餐标的线路不同。逐家原文见<a href="/reading/plan-forms-differences/">{h('/reading/plan-forms-differences/')}</a>。</li>
+    <li><strong>修饰词。</strong>“企业级”“黄金”“钻石”“高级”这些词，资料没有给出定义，是各品牌自己的分级名称，不能跨品牌比较。</li>
+  </ul>
+
+  <h2>自己能做的三个验证</h2>
+  <p>普通用户没法直接证明一条线路是不是专线，能做的是把自己看到的和品牌写的对一对：</p>
+  <ol>
+    <li><strong>看入口在哪。</strong>在客户端里查看节点的服务器地址，查它的归属地。入口在国内还是境外，这一步能分出来。</li>
+    <li><strong>两个时段各测几次。</strong>同一个节点，下午和晚上各测几次延迟，记下来。两个时段差多少，是你自己线路上的事实。</li>
+    <li><strong>对不上就问。</strong>看到的和线路说明对不上时，把截图发给客服，问这一档走的是哪种线路。</li>
+  </ol>
+  <p>资料里的测速只能提供一点侧面信息。{hk.length} 份品牌方批量测速里，香港节点的 TLS 延迟中位数是：{hk.map((x: any) => `${x.brand} ${x.tlsMs} ms`).join('、')}。其中 {hkNear.length} 家落在 100 到 110 ms 之间。{peak.lines.length === 1 && `这几份用的是同一条测试线路（${peak.lines[0]}），`}测试时间各不相同，这组数只能看个大概，不能用来给线路分类。读数的含义见<a href="/reading/read-speed-chart/">{h('/reading/read-speed-chart/')}</a>。</p>
+
+  <h2>高端机场推荐、优质机场推荐里，线路该占多大分量</h2>
+  <p>“高端”“优质”要落到能核对的东西上。线路只是其中一项，而且是品牌自述的一项；价格和流量是可以逐格核对的事实，两者的分量不一样。本站没有“高端”“优质”的名单。</p>
+  <p>顺序可以这样排：先用价格、流量、退款条款筛出两三家，再把线路标注当作参考，最后自己月付一个月来确认。可核对的那几项怎么数，见<a href="/method/#checks">核实方法</a>；不要只因为一个名词多付钱。</p>
+</Article>

@@ -1,0 +1,84 @@
+---
+// 这一页独有的表：年付小包单独标注的线路，对照品牌整体的线路说明（原文照录）。
+// 优惠码的适用与不适用原文在 /reading/coupon-fine-print/ 逐家列出，这里只给计数。
+import Article from '../../layouts/Article.astro';
+import { yuan, brands, bySlug, annualPacks } from '../../lib/data.mjs';
+import { N, forms, coupon, noExpiry } from '../../lib/articleview.mjs';
+
+const { packLine } = forms;
+const nm = (list: any[]) => list.map((x) => x.name ?? x.brand).join('、');
+const wuyou = bySlug.wuyou, tzy = bySlug.tiziyun, yxr = bySlug.yinxingren, gs = bySlug.guangsu;
+const ldy = bySlug.lingdongyun, ww = bySlug.wavenet, qqy = bySlug.quanqiuyun, wt = bySlug.weitu;
+// 下面几家的线路说明是用自己的话改写的。资料一旦改动，这里直接让构建失败，提醒重写，避免正文和资料对不上。
+const mustHave = (b: any, words: string[]) => { for (const w of words) if (!b.network.lineType.includes(w)) throw new Error(`${b.name} 的线路说明已变（缺少「${w}」），请重写 plan-forms-differences 里对应的段落`); };
+const packHas = (b: any, re: RegExp, n = 1) => { if (b.plans.annualPack.filter((a: any) => re.test(a.qualifier || '')).length < n) throw new Error(`${b.name} 年付小包的线路标注已变，请重写 plan-forms-differences 里对应的段落`); };
+mustHave(wuyou, ['舒心为高级 IPLC', '省心、MINI 为黄金 IPLC', '随心、忘忧与永久不限时包为钻石 IPLC', 'IEPL']);
+mustHave(tzy, ['初阶：基础中转', '中阶：BGP 三网入口优化 + 中转出口', '高阶：IEPL 专线', '顶阶：企业级专线集群']);
+mustHave(gs, ['周期套餐与 147 永久套餐为全 IEPL 专线', '轻量B版为全 IPLC 专线', '定制套餐为全 IPLC 专线接入']);
+mustHave(ldy, ['IEPL']); packHas(ldy, /IPLC/);
+mustHave(ww, ['IEPL']); packHas(ww, /IPLC/);
+mustHave(qqy, ['BGP 智能优化 + 专线出口']); packHas(qqy, /IPLC/);
+packHas(wt, /IPLC/); packHas(wt, /IEPL/);
+// 设备数一节的写法以「三类不重不漏」「带范围的那几家别的套餐形态确实没写设备数」为前提，资料变了在构建时拦住
+if (forms.devicesOther.length) throw new Error(`plan-forms-differences：${nm(forms.devicesOther)} 的设备数写法归不进三类，请重写“差别二”一节`);
+for (const x of forms.devicesScoped) if (!x.silent || !x.others.length) throw new Error(`plan-forms-differences：${x.name} 别的套餐形态已写了设备数或已无别的形态，请重写“差别二”一节`);
+const gsExtra =(gs.network.extra || []).find((t: string) => /轻量B版节点/.test(t));
+const dedicatedEx = brands.filter((b) => /定制|独享|私人/.test(b.coupon.excludes || ''));
+// 没有单独写小包刷新方式的那几档所属的品牌（一家有两档的只列一次）
+const noRefreshBrands = [...new Map(forms.noRefresh.map((a: any) => [a.slug, a.b])).values()];
+const fromOriginal = forms.latencySources.filter((x: any) => /原套餐/.test(x.source));
+const faq = [
+  { q: '年付小包和周期套餐用的是同一批节点吗？', a: `${gsExtra ? `资料里单独列出年付小包节点的是${gs.name}：${gsExtra.replace(/^轻量B版节点：/, '')}。其余品牌资料未写，` : '资料未写，'}要在付款前问客服。` },
+  { q: '年付小包是不是“阉割版”？', a: `资料分两种情况：${annualPacks.length} 档年付小包里，${packLine.length} 档单独标了线路，其余 ${annualPacks.length - packLine.length} 档没有单独标注。标注不同不等于更差，但不能默认它和测速记录里那批节点是同一批。` },
+  { q: '怎么确认我买的这一档用的是哪批节点？', a: '付款后在客户端里数一数节点数量，和品牌资料写的节点总数对照。对不上就问客服这一档对应哪些节点，留下回答。' },
+];
+---
+<Article path="/reading/plan-forms-differences/" art="study" artAlt="窗前书案与远山" faq={faq}
+  lede={`资料里的机场套餐形态有四种：按周期付款的常规套餐、只能年付的小包、不过期的流量包、独享定制线路。${N} 家里四种都有的是 ${forms.all4.length} 家。同一个品牌名下，这四种的线路、设备数、刷新方式和能否用优惠码可以都不一样。`}
+  related={['/reading/annual-under-100/', '/reading/no-expiry-packs/', '/reading/line-types/', '/reading/coupon-fine-print/']}>
+
+  <h2>差别一：线路标注</h2>
+  <p>资料里对年付小包单独标了线路的有 {packLine.length} 档。</p>
+  <p class="sub">按年付价从低到高排列；同价的每月流量多的在前，再按品牌名。两列线路都是资料原文。</p>
+  <div class="tbl"><table>
+    <thead><tr><th>品牌</th><th>年付小包</th><th>小包的线路标注</th><th>品牌整体的线路说明</th></tr></thead>
+    <tbody>{packLine.map(({ b, a }: any) => <tr><th><a href={`${b.url}#network`}>{b.name}</a></th><td class="t">{a.name}（{yuan(a.yearPrice)}）</td><td class="t">{a.qualifier}</td><td class="w">{b.lineSummary?.text ?? b.network.lineType}</td></tr>)}</tbody>
+  </table></div>
+  <p>表里能看到三种情况：周期套餐标 IEPL、小包标 IPLC（{ldy.name}、{ww.name}）；周期套餐标 BGP 优化加专线出口、小包标 IPLC（{qqy.name}）；同一品牌两档小包分别标 IPLC 和 IEPL（{wt.name}）。</p>
+  <p>还有三家是按档位或套餐类型分线路的：</p>
+  <ul>
+    <li><strong>{wuyou.name}</strong>给 IPLC 起了三个等级名：舒心一档叫“高级”，省心和 MINI 叫“黄金”，随心、忘忧连同不限时流量包叫“钻石”。顶级专线那一档标的是 IEPL。</li>
+    <li><strong>{tzy.name}</strong>四档四个写法：初阶是基础中转，中阶是 BGP 三网入口加中转出口，高阶标 IEPL 专线，顶阶写的是企业级专线集群。按它自己的标注，月付最低的两档都不是专线。</li>
+    <li><strong>{gs.name}</strong>的周期套餐和 147 永久套餐标 IEPL，轻量B版和定制套餐标 IPLC。{gsExtra && '轻量B版的节点在资料里也是单独列的。'}</li>
+  </ul>
+  <p class="note">线路名称都是品牌自己的标注，本站没有验证。这里只说明“同一品牌内部标注不同”这件事。</p>
+
+  <h2>差别二：设备数</h2>
+  <p>设备数一行写不限、没有限定套餐类型的有 {forms.devicesPlain.length} 家。{forms.devicesScoped.map((x: any) => `${x.name}写的是“${x.text}”，不限只说到常规周期套餐；它另有${x.others.join('、')}，这${x.others.length === 1 ? '一种' : '几种'}的设备数资料未写。`).join('')}按套餐类型区分的有 {forms.devicesSplit.length} 家：{yxr.name}的资料写的是“{yxr.client.devices}”，三档流量包分别是{yxr.plans.unlimited.map((u: any) => `${u.name}${u.note}`).join('、')}。</p>
+  <p>想买流量包给全家或多台设备用，先看这一项。多设备的情况见<a href="/vpn/devices/">多设备同时使用怎么选套餐</a>。</p>
+
+  <h2>差别三：流量刷新方式</h2>
+  <p>年付小包一次付一年，流量仍然按期发放。{annualPacks.length} 档里写明刷新方式的有 {forms.refresh.length} 档：</p>
+  <ul>{forms.refresh.map((a: any) => <li>{a.brand}{a.name}：{a.refresh.from === 'rule' ? `流量规则里写的是“${a.refresh.quote}”` : a.refresh.text}</li>)}</ul>
+  <p>“每 30 天”和“每月”不一样：按 30 天算，一年 365 天会刷新 12 次多一点，日期逐月前移；按订单日算则固定在每月同一天。{qqy.name}的周期套餐写的是“{qqy.rules[0]}”，这种要在账户里看实际日期。</p>
+  <p>其余 {forms.noRefresh.length} 档{noRefreshBrands.length !== forms.noRefresh.length && `（分属 ${noRefreshBrands.length} 家）`}没有单独写小包的刷新方式，流量规则见品牌页：{noRefreshBrands.map((b: any, i: number) => <>{i > 0 && '、'}<a href={`${b.url}#rules`}>{b.name}</a></>)}。</p>
+
+  <h2>差别四：能否用优惠码</h2>
+  <p>{forms.couponEx.length} 家的资料列出了优惠码的不适用范围。按套餐形态数：</p>
+  <ul>
+    <li>年付小包：{coupon.pack.excluded.length} 家点名不适用，{coupon.pack.outOfScope.length} 家的码适用范围里没有它，{coupon.pack.all.length} 家写的是全部套餐。</li>
+    <li>不限时流量包：{noExpiry.coupon.excluded.length} 家点名不适用，{noExpiry.coupon.outOfScope.length} 家的码适用范围里没有它，{noExpiry.coupon.all.length} 家写的是全部套餐。</li>
+    <li>定制线路：{dedicatedEx.length} 家点名不适用（{nm(dedicatedEx)}）。</li>
+  </ul>
+  <p>逐家的适用、不适用原文见<a href="/reading/coupon-fine-print/">机场优惠码的适用范围</a>。</p>
+
+  <h2>买非常规套餐前的核对清单</h2>
+  <ol>
+    <li>在品牌页的套餐表里看这一档有没有单独的线路标注。</li>
+    <li>看设备数那一行有没有按套餐区分。</li>
+    <li>看刷新方式是按自然月、订单日还是 30 天。</li>
+    <li>看优惠码的不适用范围里有没有这一档。</li>
+    <li>看品牌页的测速记录测的是哪种套餐。资料里有 {forms.latencySources.length} 份延迟截图，{fromOriginal.length === forms.latencySources.length ? '来源都写着“原套餐”' : `其中 ${fromOriginal.length} 份的来源写着“原套餐”`}，没有写是否覆盖小包的节点。</li>
+    <li>以上任何一项资料未写，付款前问客服，留下回答。</li>
+  </ol>
+</Article>

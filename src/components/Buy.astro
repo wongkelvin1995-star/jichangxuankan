@@ -1,0 +1,10 @@
+---
+// 推广链接统一出口：sponsored + nofollow，新窗口打开，文字里写明去向。
+// 按钮文字用 brandview.mjs 的 zh 拼：品牌名以拉丁字母或数字开头、结尾时，和汉字相接处补一个空格（「去 Firefly 官网…」「去飞V 官网…」）。
+// brandview.mjs 只依赖 data.mjs / analysis.mjs，不会反过来引用组件，没有循环依赖。
+import { zh } from '../lib/brandview.mjs';
+interface Props { b: { name: string; affiliateUrl: string }; label?: string; sm?: boolean; plain?: boolean }
+const { b, label, sm = false, plain = false } = Astro.props;
+const text = label ?? zh`去${b.name}官网看结算价`;
+---
+<a class={plain ? undefined : `btn buy${sm ? ' sm' : ''}`} href={b.affiliateUrl} rel="sponsored nofollow noopener" target="_blank">{text}<span class="small aff-tag">（推广链接）</span></a>

@@ -1,0 +1,74 @@
+---
+import Article from '../../layouts/Article.astro';
+import { yuan, stats, refundGroups, trialGroups } from '../../lib/data.mjs';
+import { N, countText, vpnRows, vpnStats, deviceGroups, subNeedSupport, speedProviders, officialDownload, hasMonthly } from '../../lib/topicview.mjs';
+
+const V = vpnStats;
+// 估算口径与 /vpn/devices/ 一致：1080p 视频每小时约 2.5 GB
+const HD = 2.5;
+const perDay = vpnRows.map((r) => r.entryPerDay);
+const hours = (gb: number) => Math.round((gb / HD) * 10) / 10;
+const biggest = vpnRows.filter((r) => r.max.gb === V.maxGbHigh);
+const cheapest = V.cheapest;
+const needSupport = subNeedSupport.length;
+// ItemList 与页面上的 20 行表一致：同一顺序，同一链接文字
+const itemList = { name: `VPN 推荐对照：${N} 家机场的入门档与最大一档`, items: vpnRows.map((r) => ({ name: r.brand, path: r.url })) };
+const faq = [
+  { q: 'VPN 推荐里为什么列的是机场？', a: `因为本站只收录机场，没有收录也没有测试任何一款商业 VPN，不给 VPN 产品排先后。中文里说的 VPN 很多时候指的就是机场，这一页帮你先分清。确认要的是传统 VPN，就该去看 VPN 服务商自己的页面；逐项差别见<a href="/vpn/compare/">VPN 和机场的区别</a>。` },
+  { q: '机场是不是比 VPN 难用？', a: `差别主要在第一步。${countText(officialDownload.length)}在资料里写了客户端从官网下载，登录账号就能连，用法和 VPN 应用接近。想用 Clash、Shadowrocket 这类第三方客户端时才要处理订阅链接，${countText(needSupport)}要先找客服才能拿到，见<a href="/clients/">客户端知识中心</a>。` },
+  { q: '有没有免费的 VPN 推荐？', a: `本站不收录免费服务，也没有这方面的资料可以引用。只是临时用一下，可以先买一个月：${N} 家的常规档里月付最低的是${cheapest.map((b: any) => `${b.name}${b.minMonth.plan}（${yuan(b.minMonth.price)}，${b.minMonth.gb} GB）`).join('、')}。` },
+  { q: '使用这类工具需要注意什么？', a: '遵守你所在地的法律法规，只用于合规用途。不要在代理环境下登录来历不明的网站，也不要购买转手的账号和订阅链接。' },
+];
+---
+<Article path="/vpn/" art="pine" artAlt="云海上的青绿山崖与古松，一轮红日" faq={faq} itemList={itemList}
+  lede={`搜 VPN 推荐的人，要找的常常是机场：中文里说的 VPN，很多时候指的是一种按流量计费、带多个地区节点的代理服务。VPN 和机场不是一回事，买法和用法都不同。这一页先说清两者各适合谁，再列出把 ${N} 家机场当 VPN 用时最先要看的数：每月给多少流量，折合每天能用多少。`}
+  related={['/vpn/compare/', '/vpn/devices/', '/clients/', '/reading/monthly-around-20/']}>
+
+  <h2>VPN 和机场是不是一回事</h2>
+  <p>不是。VPN 是在设备和服务器之间建一条加密隧道，设备的全部流量默认都走它，多按时间收费；这是这类产品的常见做法，本站没有逐家核对。机场卖的是一批代理节点和每月的流量额度，由客户端按规则决定哪些请求走代理、哪些直连。</p>
+  <p>两者都能让请求从另一个地区发出去，所以口头上常被混着叫：有人把机场叫“VPN 机场”，也有人把这两类统称“梯子”或“科学上网工具”。叫法不同，要分清的只有一件事：你要的是全部流量走一条隧道，还是按流量买节点。协议、计费、客户端的逐项差别不在这一页展开，见<a href="/vpn/compare/">VPN 和机场的区别</a>。</p>
+
+  <h2>VPN 推荐先看用途：各适合谁</h2>
+  <div class="tbl wrapth"><table>
+    <thead><tr><th>你的情况</th><th>更合适的</th><th>原因</th></tr></thead>
+    <tbody>
+      <tr><th>只想装一个应用，点一下就连上</th><td class="t">传统 VPN，或机场的官方客户端</td><td class="w">两者都是登录后点连接</td></tr>
+      <tr><th>流量很大，整天挂着看视频</th><td class="t">传统 VPN，或机场的大流量档</td><td class="w">VPN 多不计流量；机场要选够大的档位，{N} 家里 {V.over1000.length} 家的最大一档在 1000 GB 以上</td></tr>
+      <tr><th>希望国内网站直连、境外网站走代理</th><td class="t">机场</td><td class="w">机场的客户端按规则分流，VPN 默认全部流量一起走</td></tr>
+      <tr><th>需要在几个地区的节点之间切换</th><td class="t">机场</td><td class="w">节点按地区列出，可以逐个测延迟</td></tr>
+      <tr><th>用得很少，一个月几 GB</th><td class="t">机场的年付小包或流量包</td><td class="w">按量买，逐档对照见<a href="/reading/annual-under-100/">年付 100 元以内的小包</a></td></tr>
+      <tr><th>公司远程办公、访问内网</th><td class="t">企业 VPN</td><td class="w">这是另一类产品，不在本站范围内</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>把机场当 VPN 用：{N} 家 VPN 机场每月给多少流量</h2>
+  <p class="sub">“折合每天”按 30 天算。VPN 用户不用想流量，机场用户要先看这几列。品牌先后是本站的<a href="/#rank">推荐顺序</a>，不是按流量或价格排的。</p>
+  <div class="tbl pin"><table>
+    <thead><tr><th>品牌</th><th class="n">最低月付</th><th class="n">入门档每月</th><th class="n">折合每天</th><th class="n">最大一档每月</th><th class="n">最大一档月付</th></tr></thead>
+    <tbody>{vpnRows.map((r) => <tr><th><a href={r.url}>{r.brand}</a></th><td class="n">{yuan(r.entry.price)}</td><td class="n">{r.entry.gb} GB</td><td class="n">{r.entryPerDay} GB</td><td class="n">{r.max.gb} GB</td><td class="n">{yuan(r.max.month)}</td></tr>)}</tbody>
+  </table></div>
+  <p>入门档每月给 {V.entryGbMin} 到 {V.entryGbMax} GB，折合每天 {Math.min(...perDay)} 到 {Math.max(...perDay)} GB。按 1080p 视频每小时约 {HD} GB 估算，相当于每天看 {hours(Math.min(...perDay))} 到 {hours(Math.max(...perDay))} 小时。最大一档从 {V.maxGbLow} GB 到 {V.maxGbHigh} GB 不等，最大的是{biggest.map((r) => `${r.brand}${r.max.plan}（${r.max.gb} GB，${yuan(r.max.month)}）`).join('、')}。</p>
+  <p>设备数和 VPN 相反：{countText(deviceGroups.unlimited.length)}在资料里写了不限设备，所有设备共用一份流量，各家写的范围和几个人一起用怎么估见<a href="/vpn/devices/">多设备同时使用怎么选套餐</a>。只比价格，看<a href="/reading/monthly-around-20/">便宜机场推荐</a>；预算固定比流量，看<a href="/reading/same-price-traffic/">性价比机场推荐：同样的预算能买到多少流量</a>。</p>
+
+  <h2>搜“梯子推荐”“稳定梯子推荐”的人该看什么</h2>
+  <p>“梯子”是口头叫法，指的还是上面两类。搜“梯子推荐”，先按用途表分清自己要的是 VPN 还是机场。</p>
+  <p>搜“稳定梯子推荐”的人想要的是不掉线、晚上不卡。这一点本站不替任何一家下结论：{N} 家里有测速资料的 {stats.withSpeed} 家，其中 {speedProviders.brand.length} 家的数据由品牌方提供，本站没有复测，也没有一份记录覆盖全年。能做的是看记录本身，读法见<a href="/reading/evening-peak-evidence/">晚高峰测速记录能证明什么</a>，然后买一个月，在自己常用的时段试。</p>
+
+  <h2>选的时候比哪几项</h2>
+  <ol>
+    <li><strong>每月流量够不够。</strong>先估用量，再对上面的表。</li>
+    <li><strong>能不能先买一个月。</strong>{N} 家里 {trialGroups.no.length} 家写明没有免费试用，{trialGroups.ask.length} 家要问客服{trialGroups.unknown.length > 0 && `，${trialGroups.unknown.length} 家资料未写`}。{countText(hasMonthly.length)}有月付档，月付就是试用。</li>
+    <li><strong>退款说法。</strong>资料写明支持退款的 {refundGroups.yes.length} 家，写明不退款的 {refundGroups.no.length} 家，其余 {refundGroups.ask.length} 家要问客服，原文见<a href="/reading/refund-and-trial/">机场退款与试用条款对照</a>。</li>
+    <li><strong>有没有可核对的测速记录。</strong>{stats.withSpeed} 家有，按口径分列在<a href="/samples/">机场测速记录</a>。宣传语里的“高速稳定”不算。</li>
+  </ol>
+
+  <h2>第一次买，按这个顺序走</h2>
+  <ol>
+    <li>估一下每月用量，算法在<a href="/vpn/devices/">多设备页的估算表</a>。</li>
+    <li>按预算挑两三家，在<a href="/compare/">对比页</a>并排看。</li>
+    <li>买月付。</li>
+    <li>装官方客户端，登录，连接。</li>
+    <li>在你平时上网的时段用几天，尤其是晚上。</li>
+    <li>满意再考虑换长周期；想用第三方客户端，再去看 <a href="/clash/">Clash</a> 或 <a href="/shadowrocket/">Shadowrocket</a> 的说明。</li>
+  </ol>
+</Article>

@@ -1,0 +1,83 @@
+---
+import Article from '../../layouts/Article.astro';
+import Buy from '../../components/Buy.astro';
+import { yuan, brands } from '../../lib/data.mjs';
+import { N, names, countText, protocolInfo, protoGroups, kernelNote, subWay, SUB_LABEL, subGroups, subNeedSupport, subActivateQuote, subAllPlans, extraClientBrands, extraClients, multiplierInfo, multiplierGroups, regionCounts, regionStats, thinRegions, sysGroups, otherDeviceText, clashOk } from '../../lib/topicview.mjs';
+
+const rows = brands.map((b) => ({ b, p: protocolInfo(b), rc: regionCounts(b) }));
+const RS = regionStats;
+// 节点最少的地区不超过 THIN 个节点的品牌
+const THIN = 3;
+const thin = thinRegions(THIN);
+const nodeText = (b: any) => `${b.network.nodeCount}${b.network.nodeCountPlus ? '+' : ''}`;
+// 最少的地区：一个地区写「韩国 3 个」，并列的写「英国、德国、法国各 1 个」，并列超过三个只写第一个和地区数
+const minText = (min: any) => (!min ? '资料未写' : min.regions.length === 1 ? `${min.regions[0]} ${min.n} 个` : min.regions.length <= 3 ? `${min.regions.join('、')}各 ${min.n} 个` : `${min.regions[0]}等 ${min.regions.length} 地各 ${min.n} 个`);
+const vlessNoSs = protoGroups.vless.filter((b) => !protoGroups.ssAndVless.includes(b));
+// ItemList 与页面上的表一致：同一顺序，同一链接文字
+const itemList = { name: `Clash 机场推荐：${N} 家的协议与订阅拿法`, items: brands.map((b) => ({ name: b.name, path: b.url })) };
+const faq = [
+  { q: 'Clash 机场推荐为什么不按速度排？', a: `因为没有可比的数据。本站没有在 Clash 里对 ${N} 家做过同一条件下的测速，表里的先后是编辑部的<a href="/#rank">推荐顺序</a>。这一页能给的是资料里写明的事实：协议、订阅怎么拿、各地区有几个节点。已有的测速记录按口径分列在<a href="/samples/">机场测速记录</a>。` },
+  { q: '客服给的链接导入 Clash 报错怎么办？', a: '先确认要的是 Clash 格式。订阅有几种格式，通用格式的链接直接贴进 Clash 会解析失败。再确认客户端用的是 mihomo 内核。两项都对还不行，把报错截图发给客服。' },
+  { q: '只标 Shadowsocks 的机场是不是落后？', a: '资料不支持这样的结论。协议只决定客户端要不要 mihomo 内核，和线路质量是两件事。各种线路标注怎么读，见<a href="/reading/line-types/">机场线路类型怎么区分</a>。' },
+];
+---
+<Article path="/clash/airports/" art="bamboo" artAlt="溪边翠竹与小鸟" faq={faq} itemList={itemList}
+  lede={`挑 Clash 机场，先看协议。${N} 家里 ${protoGroups.ssOnly.length} 家只标 Shadowsocks，各版本 Clash 内核都能用；${protoGroups.needMihomo.length} 家标了 VLESS 或 Hysteria2，要 mihomo 内核。订阅这一步，${countText(subNeedSupport.length)}写了要先联系客服：${subGroups.ask.length} 家写明订阅链接不在用户中心直接显示，${subGroups.activate.length} 家写的是购买后联系客服开通第三方客户端。`}
+  related={['/clash/', '/clients/', '/reading/line-types/', '/shadowrocket/airports/']}>
+
+  <h2>Clash 机场对照：{N} 家的协议、内核要求与订阅拿法</h2>
+  <div class="tbl pin"><table>
+    <thead><tr><th>品牌</th><th>协议</th><th>Clash 内核</th><th class="n">节点数</th><th>节点最少的地区</th><th>订阅怎么拿</th></tr></thead>
+    <tbody>{rows.map(({ b, p, rc }) => (
+      <tr>
+        <th><a href={b.url}>{b.name}</a></th>
+        <td class="t">{p.label}{p.reality && <small><br />配合 REALITY</small>}{p.from === 'lineFeature' && <small><br />写在线路特点里</small>}</td>
+        <td class="t">{kernelNote(b)}</td>
+        <td class="n">{nodeText(b)}</td>
+        <td class="t">{minText(rc.min)}{rc.unlisted && <small><br />另有地区未给数量</small>}</td>
+        <td class="t">{SUB_LABEL[subWay(b)]}</td>
+      </tr>
+    ))}</tbody>
+  </table></div>
+  <p>“订阅怎么拿”一列归并自资料里的两种写法。{subGroups.ask.length} 家写明订阅链接不在用户中心直接显示，要联系客服获取；{subGroups.activate.length} 家{subActivateQuote ? `的原文是“${subActivateQuote}”` : '写的是购买套餐后联系客服开通第三方客户端'}，没有说用户中心里有没有链接。{subAllPlans.length > 0 && `写明所有套餐都可以联系客服拿订阅的是${names(subAllPlans)}，其余 ${N - subAllPlans.length} 家没有写范围。`}{extraClientBrands.length > 0 && `${extraClientBrands.map((b) => `${b.name}另外点名了 ${extraClients(b).join('、')}`).join('；')}。`}</p>
+
+  <h2>Clash 机场推荐多看一项：每个地区有几个节点</h2>
+  <p>Clash 的自动选择组和故障转移组，要同一地区有多个节点才有得选。{countText(RS.withCounts.length)}在资料里写了分地区的节点数{RS.hkAllTop ? `，香港都是数量最多或并列最多的地区，${RS.hkMin} 到 ${RS.hkMax} 个` : `，其中 ${RS.hkTop.length} 家的香港是数量最多或并列最多的地区`}。节点最少的地区从 {RS.minLow} 个到 {RS.minHigh} 个不等，见上表“节点最少的地区”一列。</p>
+  <ul>
+    {thin.length > 0 && <li>最少的地区不超过 {THIN} 个节点的有 {thin.length} 家：{thin.map((x) => `${x.b.name}（${minText(x.min)}）`).join('、')}。常用这些地区的话，故障转移可换的节点少。</li>}
+    {RS.unlisted.length > 0 && <li>{names(RS.unlisted)}的资料里另有没给数量的地区，表里只算给了数量的。</li>}
+    {RS.onRequest.length > 0 && <li>{names(RS.onRequest)}写的是其他地区需联系客服增加。</li>}
+    {RS.plus.length > 0 && <li>{names(RS.plus)}的节点总数在资料里带“+”，表里照录。</li>}
+  </ul>
+
+  <h2>支持 Clash 的机场，按协议分开看</h2>
+  <p>{countText(clashOk.length)}在资料的“Clash”一行写了支持，差别在协议。</p>
+  <ul>
+    <li><strong>只标 Shadowsocks（{protoGroups.ssOnly.length} 家）</strong>：{names(protoGroups.ssOnly)}。各版本 Clash 内核都支持这个协议。</li>
+    <li><strong>标了 VLESS、没有标 Shadowsocks（{vlessNoSs.length} 家）</strong>：{names(vlessNoSs)}。需要 mihomo 内核，旧版 Clash 内核不支持这个协议。{protoGroups.fromFeature.length > 0 && `其中${names(protoGroups.fromFeature)}的“协议”一行是空的，VLESS 写在线路特点里。`}</li>
+    <li><strong>Shadowsocks 和 VLESS 都标了（{protoGroups.ssAndVless.length} 家）</strong>：{names(protoGroups.ssAndVless)}。资料没有写哪些节点用哪种协议，用旧内核时能用的节点数不确定。</li>
+    {protoGroups.reality.length > 0 && <li><strong>VLESS 配合 REALITY</strong>：{names(protoGroups.reality)}的资料写了这一点，同样要 mihomo 内核。</li>}
+    {protoGroups.hysteria2.length > 0 && <li><strong>Hysteria2</strong>：只有{names(protoGroups.hysteria2)}提到。这是基于 UDP 的协议，所在网络限制 UDP 时会连不上，换同品牌的其他协议节点。</li>}
+  </ul>
+  <p>mihomo 内核支持表里出现的全部协议。本站没有逐家把订阅导入 Clash 验证，这里只对照资料标注；各协议的背景见<a href="/reading/line-types/">机场线路类型怎么区分</a>。</p>
+
+  <h2>倍率：自动选择组会不会多扣流量</h2>
+  <p>{multiplierGroups.plain.length} 家写的是 1 倍，没有限定哪些套餐：其中 {multiplierGroups.allNodes.length} 家写明全部节点都是 1 倍{multiplierGroups.bare.length > 0 && `，另 ${multiplierGroups.bare.length} 家（${names(multiplierGroups.bare)}）只写了 1x，没说是不是全部节点`}。{multiplierGroups.limited.length > 0 && <>另外 {multiplierGroups.limited.length} 家的 1 倍带了套餐范围：{multiplierGroups.limited.map((b) => `${b.name}“${multiplierInfo(b).text}”`).join('；')}。这几家其他档位的倍率，资料没有写，买之前问客服。</>}</p>
+
+  <h2>路由器和 Linux</h2>
+  <p>在路由器上跑 OpenClash，要的是一条 Clash 格式的订阅链接。资料的支持系统或设备数里写了路由器、软路由的有 {sysGroups.router.length} 家{otherDeviceText(false) && `，${otherDeviceText(false)}`}；写明支持 Linux 的有 {sysGroups.linux.length} 家。名单在<a href="/clients/">客户端知识中心</a>的系统对照表里。其余品牌没有写支持，能不能用以客服答复为准。</p>
+
+  <h2>挑选和下单的顺序</h2>
+  <ol>
+    <li>按预算和流量筛出两三家，用<a href="/#filter">首页筛选表</a>或<a href="/compare/">对比页</a>。</li>
+    <li>付款前问客服：买完多久能给 Clash 订阅链接？链接是 Clash 格式吗？我要买的这一档能开通吗？</li>
+    <li>买月付。</li>
+    <li>拿到链接后按 <a href="/clash/">Clash 订阅导入的七步</a>操作。</li>
+    <li>拿不到链接或迟迟不回复，这一个月先用官方客户端，到期换一家。</li>
+  </ol>
+
+  <h2>各家入口</h2>
+  <ul class="linklist">
+    {brands.map((b) => <li><a href={b.url}>{b.name}的套餐与客户端条件</a><small>最低月付 {yuan(b.minMonth.price)}，{b.minMonth.gb} GB</small> <Buy b={b} sm /></li>)}
+  </ul>
+</Article>

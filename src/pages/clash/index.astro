@@ -1,0 +1,75 @@
+---
+import Article from '../../layouts/Article.astro';
+import { N, countText, clashOk, subNeedSupport, protoGroups } from '../../lib/topicview.mjs';
+
+const faq = [
+  { q: 'Clash 是免费的吗？', a: 'mihomo 内核和上面表里的桌面、安卓客户端是开源项目。iPhone 上的 Shadowrocket 是付费应用。无论哪种，客户端本身不含节点，节点要另外从机场购买。' },
+  { q: 'Clash 订阅链接可以分享给别人吗？', a: `不要。订阅链接等于你的账号凭证，拿到链接的人可以直接用你的流量。${N} 家的资料都没有写允许共享。链接泄露后，联系客服更换。` },
+  { q: '更新订阅和更新客户端是一回事吗？', a: '不是。更新订阅是重新下载节点列表，节点变动、流量重置后需要做，客户端里可以设自动更新的间隔。更新客户端是升级软件本身，协议不兼容或有新功能时才需要。' },
+  { q: 'Clash 订阅从哪里获得？', a: `从你购买的机场获得。${countText(clashOk.length)}在资料里写了支持 Clash，但订阅链接都要先联系客服，各家的协议和拿法见<a href="/clash/airports/">Clash 机场推荐</a>。` },
+];
+---
+<Article path="/clash/" art="bamboo" artAlt="溪边翠竹，一只蓝背小鸟停在竹枝上" faq={faq}
+  lede="Clash 是一类代理客户端的统称。它本身不提供任何节点，只负责三件事：读取你从机场拿到的订阅、按规则决定每个请求走哪条路、把请求发出去。弄清订阅、配置文件、代理组和规则这四个词，Clash 怎么用就清楚了。"
+  related={['/clash/airports/', '/clients/', '/shadowrocket/', '/reading/line-types/']}>
+
+  <h2>Clash 是什么，和机场是什么关系</h2>
+  <p>机场卖的是节点和流量，Clash 是用这些节点的工具。打个比方，机场是电信运营商，Clash 是手机。换运营商不用换手机，换手机也不用换运营商。</p>
+  <p>所以分清两类问题：速度由节点决定，“Clash 怎么这么慢”该去看机场的节点；“为什么国内网站也走了代理”，才是 Clash 配置的问题。</p>
+
+  <h2>{N} 家机场资料里和 Clash 有关的三件事</h2>
+  <ul>
+    <li><strong>支持。</strong>{countText(clashOk.length)}在“Clash”一行写了支持。</li>
+    <li><strong>Clash 订阅要找客服。</strong>{countText(subNeedSupport.length)}写了第三方客户端的订阅要先联系客服，买完要多这一步。</li>
+    <li><strong>协议决定要哪种内核。</strong>{protoGroups.needMihomo.length} 家标了 VLESS 或 Hysteria2，要 mihomo 内核；{protoGroups.ssOnly.length} 家只标 Shadowsocks，各版本内核都能用。</li>
+  </ul>
+  <p>订阅说明的两种写法，以及逐家的协议、内核要求和各地区节点数，在<a href="/clash/airports/">Clash 机场推荐</a>的表里。</p>
+
+  <h2>现在说的 Clash 指哪些软件</h2>
+  <p>最初的 Clash 内核已经在 2023 年停止维护并删除了代码仓库。现在用的是它的延续版本 mihomo（原名 Clash Meta）内核，以及基于这个内核的图形客户端。选客户端时认准“使用 mihomo 内核”。</p>
+  <div class="tbl wrapth"><table>
+    <thead><tr><th>系统</th><th>客户端举例</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><th>Windows / macOS / Linux</th><td class="w">Clash Verge Rev、Mihomo Party、FlClash</td><td class="w">开源，界面有中文</td></tr>
+      <tr><th>Android</th><td class="w">Clash Meta for Android、FlClash</td><td class="w">开源</td></tr>
+      <tr><th>iPhone / iPad</th><td class="w">Shadowrocket、Stash</td><td class="w">付费应用，能读取 Clash 格式的订阅；用法见<a href="/shadowrocket/">Shadowrocket 怎么用</a></td></tr>
+      <tr><th>路由器</th><td class="w">OpenClash、ShellCrash</td><td class="w">装在支持的路由器固件上</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">只从项目的官方发布页下载客户端，不要用来历不明的“汉化版”“破解版”安装包。</p>
+
+  <h2>Clash 配置里的四个概念</h2>
+  <h3>订阅链接</h3>
+  <p>一个网址。客户端访问它，下载到一份包含全部节点信息的文件。机场增减节点后，你更新一次订阅就能同步，不用手动改。</p>
+  <h3>配置文件</h3>
+  <p>订阅下载下来的那份文件，YAML 格式的纯文本。里面主要有三部分：节点列表、代理组、规则。一个客户端可以存多份配置，同一时间只用一份。</p>
+  <h3>代理组</h3>
+  <p>把节点编成组，方便切换。三种用得最多：手动选择组，你点哪个用哪个；自动选择组，定时测延迟，自动用延迟最低的；故障转移组，当前节点不通时自动换下一个。界面上看到的“节点选择”“自动选择”就是代理组。</p>
+  <h3>规则</h3>
+  <p>一张从上到下匹配的表，每行写着“什么样的地址，交给哪个代理组或直连”。请求来了，从第一行开始对，对上就按那一行处理，都对不上走最后一行的兜底规则。国内网站直连、境外网站走代理，就是靠这张表实现的。</p>
+
+  <h2>Clash 订阅导入：从拿到链接到连上</h2>
+  <ol>
+    <li><strong>拿到订阅链接。</strong>在机场购买套餐后，向客服说明你要用 Clash，要一个 Clash 格式的订阅链接。</li>
+    <li><strong>导入。</strong>打开客户端的“订阅”或“配置”页面，粘贴链接，点导入或下载。</li>
+    <li><strong>选中这份配置。</strong>导入后点一下它，让它成为当前使用的配置。</li>
+    <li><strong>选模式。</strong>选“规则”模式。全局模式会让所有流量都走代理，直连模式等于没开。</li>
+    <li><strong>选节点。</strong>到“代理”页面，在手动选择组里点一个节点。可以先点测速图标，看各节点延迟。</li>
+    <li><strong>打开系统代理。</strong>把“系统代理”开关打开，浏览器就会走 Clash。</li>
+    <li><strong>验证。</strong>打开一个境外网站，再打开一个国内网站，在客户端的“连接”页面看两者分别走了哪条路。</li>
+  </ol>
+
+  <h2>系统代理和 TUN 模式的区别</h2>
+  <p>系统代理只对遵守系统代理设置的程序生效，主要是浏览器。很多游戏、命令行工具、部分桌面应用不理会系统代理。TUN 模式会创建一块虚拟网卡，把所有程序的流量都接管过来，再按规则分流。</p>
+  <p>日常上网开系统代理就够。某个程序不走代理时再开 TUN。TUN 模式需要管理员权限，开着它的时候流量消耗也会更多，因为后台程序的流量都进来了。</p>
+
+  <h2>连不上时先查这五项</h2>
+  <ol>
+    <li><strong>订阅是不是过期或流量用完。</strong>在配置页面看剩余流量和到期时间。</li>
+    <li><strong>节点是不是全部超时。</strong>全部超时，先更新订阅；更新失败，关掉代理后再更新一次。</li>
+    <li><strong>协议是否被支持。</strong>{N} 家里有 {protoGroups.needMihomo.length} 家标了 VLESS 或 Hysteria2，这些协议需要 mihomo 内核，旧版 Clash 内核不支持。</li>
+    <li><strong>系统时间准不准。</strong>部分协议会校验时间，本机时间不准会连不上。</li>
+    <li><strong>有没有别的代理软件同时开着。</strong>包括机场的官方客户端，两个只能开一个。</li>
+  </ol>
+  <p>还没选好机场的话，接着看<a href="/clash/airports/">Clash 机场推荐</a>。</p>
+</Article>

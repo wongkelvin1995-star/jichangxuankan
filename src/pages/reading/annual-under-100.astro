@@ -1,0 +1,57 @@
+---
+// 这一页独有的两张表：年付小包的全年合计流量与线路标注；小包和同品牌入门月付档的换算（年费相当于几个月月付、流量是月付档的百分之几）。
+import Article from '../../layouts/Article.astro';
+import { yuan } from '../../lib/data.mjs';
+import { N, annual, PACK_LINE, PACK_COUPON_LABEL, countText } from '../../lib/articleview.mjs';
+
+const { under, over } = annual;
+const nm = (list: any[]) => list.map((x) => x.name ?? x.brand).join('、');
+const packName = (a: any) => `${a.brand}${a.name}`;
+const ex = under.find((c: any) => c.slug === 'kuajie') ?? under[0];
+// 刷新方式：资料写明了这一档怎么刷新的（小包备注里写的，或品牌流量规则里点名这一档的）；其余的只有不点名小包的通用规则
+const { refresh, noRefresh } = annual;
+const refreshNote = (a: any) => `${a.brand}（${a.refresh.text}${a.refresh.from === 'rule' ? '，写在流量规则里' : ''}）`;
+const noRefreshBrands = [...new Map(noRefresh.map((a: any) => [a.slug, a.b])).values()];
+const byCoupon = (k: string) => under.filter((a: any) => a.couponClass === k);
+const entryMonths = under.map((a: any) => a.entryMonth);
+const perDay = (gb: number) => (Math.round((gb / 30) * 10) / 10).toString();
+const faq = [
+  { q: '年付小包的流量是一次给一年的量吗？', a: `不是。资料里小包的流量都写成每月多少 GB。${under.length} 档里有 ${refresh.length} 档写明了这一档的刷新方式，是每月或每 30 天刷新；其余 ${noRefresh.length} 档没有单独写小包的刷新方式，流量规则见品牌页。每月 60 GB 的小包，全年合计 720 GB，这是 12 个月额度加起来的数。` },
+  { q: '小包能用优惠码吗？', a: `这 ${under.length} 档里，${PACK_COUPON_LABEL.excluded}的 ${byCoupon('excluded').length} 档，${PACK_COUPON_LABEL.outOfScope}的 ${byCoupon('outOfScope').length} 档，${PACK_COUPON_LABEL.all}的 ${byCoupon('all').length} 档。逐家的码见<a href="/reading/coupon-fine-print/">机场优惠码的适用范围</a>。` },
+  { q: '买了小包后发现不够用怎么办？', a: `资料未写小包升级到周期套餐时，已付的年费怎么折算，要问客服。用量拿不准的人，先买一个月的月付档，量出实际用量再决定。补流量的几种办法见<a href="/reading/overage-vs-upgrade/">临时超额与全年升档的成本比较</a>。` },
+];
+---
+<Article path="/reading/annual-under-100/" art="pine" artAlt="云海、山崖与古松" faq={faq}
+  lede={`这份年付机场推荐只看一种套餐：年付小包。一次付一年，每月几十 GB。${countText(annual.brandsWith.length)}有年付小包，共 ${annual.total} 档，一年不超过 ${PACK_LINE} 元的有 ${under.length} 档，折合每月 ${yuan(annual.perMonth.min)} 到 ${yuan(annual.perMonth.max)}，每月 ${annual.gb.min} 到 ${annual.gb.max} GB。`}
+  related={['/reading/monthly-around-20/', '/reading/plan-forms-differences/', '/reading/no-expiry-packs/', '/reading/annual-stop-early/']}>
+
+  <h2>年付 100 元机场小包：{under.length} 档逐档对照</h2>
+  <p class="sub">按年付价从低到高排列；年付价相同的，每月流量多的在前，再按品牌名。“线路标注”是资料对这一档单独写的线路，没有单独写的记“未单独标注”。</p>
+  <div class="tbl"><table>
+    <thead><tr><th>品牌</th><th>套餐</th><th class="n">年付</th><th class="n">每月流量</th><th class="n">全年合计</th><th class="n">折合每月</th><th class="n">每 GB</th><th>线路标注</th><th>优惠码</th></tr></thead>
+    <tbody>{under.map((a: any) => <tr><th><a href={a.url}>{a.brand}</a></th><td class="t">{a.name}</td><td class="n">{yuan(a.yearPrice)}</td><td class="n">{a.gb} GB</td><td class="n">{a.yearGb} GB</td><td class="n">{yuan(a.perMonth)}</td><td class="n">{a.perGb} 元</td><td class="t">{a.qualifier || '未单独标注'}</td><td class="t">{a.couponLabel}</td></tr>)}</tbody>
+  </table></div>
+  <p>年付价最低的是{annual.cheapest.map(packName).join('、')}，{yuan(annual.cheapest[0].yearPrice)}。每月流量最多的是{annual.mostGb.map(packName).join('、')}，{annual.mostGb[0].gb} GB，全年合计 {annual.mostGb[0].yearGb} GB。每 GB 最低的是{annual.lowestPerGb.map(packName).join('、')}，{annual.lowestPerGb[0].perGb} 元。</p>
+  {over.length > 0 && <p>一年高于 {PACK_LINE} 元的年付小包还有 {over.length} 档：{over.map((a: any) => `${packName(a)}（${yuan(a.yearPrice)}，每月 ${a.gb} GB）`).join('、')}。</p>}
+  {annual.none.length > 0 && <p>没有年付小包的品牌：{nm(annual.none)}。</p>}
+
+  <h2>机场年付小包和同品牌月付档差在哪</h2>
+  <p>以{ex.brand}为例：{ex.name}一年 {yuan(ex.yearPrice)}，每月 {ex.gb} GB；同品牌最低月付的常规档{ex.entryPlan}是 {yuan(ex.entryMonth)}、{ex.entryGb} GB。小包一年的钱相当于 {ex.months} 个月的月付，每月流量是月付档的 {ex.gbShare}%。</p>
+  <p class="sub">行序同上表。“入门月付档”是该品牌常规档里月付最低的一档。</p>
+  <div class="tbl"><table>
+    <thead><tr><th>品牌</th><th class="n">小包年付</th><th class="n">小包每月</th><th>同品牌入门月付档</th><th class="n">小包流量是它的</th><th class="n">小包年费相当于月付</th></tr></thead>
+    <tbody>{under.map((c: any) => <tr><th><a href={c.url}>{c.brand}</a></th><td class="n">{yuan(c.yearPrice)}</td><td class="n">{c.gb} GB</td><td class="t">{c.entryPlan}，{yuan(c.entryMonth)}，{c.entryGb} GB</td><td class="n">{c.gbShare}%</td><td class="n">{c.months} 个月</td></tr>)}</tbody>
+  </table></div>
+  <p>这 {under.length} 档的年费相当于同品牌 {annual.months.min} 到 {annual.months.max} 个月的月付。用满 {Math.ceil(annual.months.max)} 个月，并且小包的每月额度够用，小包的总花费就低于逐月买入门档。代价是没有月付那样随时停的余地，停用时怎么算见<a href="/reading/annual-stop-early/">提前停用，年付还划算吗</a>。</p>
+
+  <h2>小包的三个限制</h2>
+  <ul>
+    <li><strong>线路可能和周期套餐不同。</strong>{under.length} 档里有 {annual.withLine.length} 档，资料对它单独标了线路。逐家和周期套餐的差别见<a href="/reading/plan-forms-differences/">同一品牌不同套餐形态的条件差异</a>。</li>
+    <li><strong>刷新方式要看清。</strong>写明这一档刷新方式的有 {refresh.length} 档：{refresh.map(refreshNote).join('、')}。其余 {noRefresh.length} 档{noRefreshBrands.length !== noRefresh.length && `（分属 ${noRefreshBrands.length} 家）`}没有单独写小包的刷新方式，流量规则见品牌页：{noRefreshBrands.map((b: any, i: number) => <>{i > 0 && '、'}<a href={`${b.url}#rules`}>{b.name}</a></>)}。</li>
+    <li><strong>升级怎么折算，资料未写。</strong>从小包升到周期套餐时，已付的年费怎么算，要问客服。</li>
+  </ul>
+
+  <h2>谁适合买小包</h2>
+  <p>先算用量。这 {under.length} 档每月 {annual.gb.min} 到 {annual.gb.max} GB，按 30 天摊开是每天 {perDay(annual.gb.min)} 到 {perDay(annual.gb.max)} GB。每月用量稳定在额度以内的人，或者已经有一份主力服务、想留一份备用的人，适合买小包。</p>
+  <p>第一次用这个品牌的人不适合直接买。小包要一次付一年，顺序可以反过来：先买一个月的入门月付档，确认能用，再换成小包。这 {under.length} 档所属品牌的入门月付在 {yuan(Math.min(...entryMonths))} 到 {yuan(Math.max(...entryMonths))} 之间，多花的就是这一个月的钱。</p>
+</Article>

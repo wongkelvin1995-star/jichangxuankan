@@ -1,0 +1,142 @@
+---
+import Base from '../layouts/Base.astro';
+import Disclosure from '../components/Disclosure.astro';
+import { brands, yuan, round3, refundClass, trialClass, REFUND_LABEL, TRIAL_LABEL, checkScore, latestSpeedDateText, CYCLES } from '../lib/data.mjs';
+import { page } from '../lib/registry.mjs';
+import { N, KIND_LABEL, longestCycle } from '../lib/topicview.mjs';
+
+const p = page('/compare/');
+// 付款周期只列价目表标了金额的；资料的长周期说明里另外提到、没有列金额的两年付、三年付单独注出，不混进有价格的周期里
+const notedCycles = (b: any): string[] => longestCycle(b).noted;
+const notedText = (b: any) => (notedCycles(b).length > 0 ? `资料另写${notedCycles(b).join('、')}，未列金额` : '');
+const speedLabel = (b: any) => {
+  const t = new Set(b.speed.map((s: any) => s.type));
+  const out = Object.keys(KIND_LABEL).filter((k) => t.has(k)).map((k) => KIND_LABEL[k]);
+  return out.length ? out.join(' + ') : '暂无';
+};
+// 「周期套餐」一格：每档一行「档名 · 流量 · 月付」的小字，年付价跟在后面，手机上（≤760px）收起年付价。
+// 逐档列出是并排比价要用的内容，不能省成档数；紧凑排法只为了让手机上这一行不至于几百像素高。
+const planLine = (x: any) => `<span class="pl">${x.name}${x.limited ? '（限时）' : ''} · ${x.gb} GB · ${yuan(x.prices.month)}/月${x.prices.year ? `<span class="yr"> · ${yuan(x.prices.year)}/年</span>` : ''}</span>`;
+const couponScope = (b: any) => `${b.couponScope && !b.couponScope.allRegular ? `只限 ${b.couponScope.plans.length} 档` : '全部常规周期套餐'}${b.couponScope?.cycles ? '，限部分周期' : ''}${b.couponScope?.newOnly ? '，限新用户' : ''}`;
+const compact = brands.map((b) => ({
+  s: b.slug, n: b.name, u: b.url,
+  rows: [
+    ['成立时间', b.founded || '资料未写'],
+    ['最低月付', `${yuan(b.minMonth.price)}（${b.minMonth.plan}，${b.minMonth.gb} GB）`],
+    ['最低年付', b.minYear ? `${yuan(b.minYear.price)}（${b.minYear.name}，每月 ${b.minYear.gb} GB）` : '—'],
+    ['周期套餐', b.plans.cycle.map(planLine).join('')],
+    ['最大一档每 GB', `${round3(b.maxGb.month / b.maxGb.gb)} 元（${b.maxGb.plan}，${b.maxGb.gb} GB）`],
+    ['可选付款周期', b.cyclesOffered.map((c: string) => CYCLES[c].label).join('、') + (notedText(b) && `；${notedText(b)}`)],
+    ['年付小包', b.plans.annualPack.map((x: any) => `${x.name} ${x.gb} GB ${yuan(x.yearPrice)}/年`).join('<br>') || '没有'],
+    ['不限时流量包', b.plans.unlimited.map((x: any) => `${x.gb} GB ${yuan(x.price)}`).join('、') || '没有'],
+    ['定制线路', b.plans.dedicated.map((x: any) => `${yuan(x.monthPrice)}/月`).join('、') || '没有'],
+    ['节点', `${b.network.nodeCount}${b.network.nodeCountPlus ? '+' : ''} 个`],
+    ['线路类型', b.lineSummary || '资料未写'],
+    ['协议', b.network.protocol || b.network.lineFeature || '资料未写'],
+    ['设备数', b.client.devices],
+    ['支持系统', b.client.systems],
+    ['优惠码', `${b.coupon.code}，${b.coupon.discountText}`],
+    ['优惠码范围', `${b.coupon.applies}${b.coupon.limit ? `；${b.coupon.limit}` : ''}`],
+    ['退款', b.support.refund],
+    ['试用', b.support.trial],
+    ['付款方式', b.support.payment],
+    ['测速资料', speedLabel(b) + (latestSpeedDateText(b) ? `（最近 ${latestSpeedDateText(b)}）` : '')],
+    ['可核对项', `${checkScore(b).ok} / ${checkScore(b).total}`],
+    ['资料更新', b.updatedDate],
+  ],
+}));
+const presets = [['weitu', 'shenxing'], ['weifeng', 'wuyou'], ['kuajie', 'wavenet'], ['lingmao', 'guangsu']].map(([a, c]) => [brands.find((b) => b.slug === a)!, brands.find((b) => b.slug === c)!]);
+---
+<Base path="/compare/">
+  {/* 切换品牌时这一格由脚本重写，所以用全局样式；只作用于并排表里的「周期套餐」一格 */}
+  <style is:global>
+    #cmp .pl { display: block; font-size: .86rem; line-height: 1.4; }
+    #cmp .pl + .pl { margin-top: 2px; }
+    @media (max-width: 760px) { #cmp .pl .yr { display: none; } }
+  </style>
+  <div class="wrap">
+    <header class="page-head">
+      <h1>{p.h1}</h1>
+      <p class="lead">这个机场比较工具做的是两家之间的机场对比：选好两家，下面把价格、流量、线路、客户端条件、优惠码范围、退款和测速资料并排列出。两家都看完还拿不准，就比“最大一档每 GB”和“退款”这两行。</p>
+      <p class="small">本页更新 <time datetime={p.updated}>{p.updated}</time></p>
+    </header>
+
+    <div class="tool">
+      <div class="fields">
+        <div><label for="a">品牌一</label><select id="a">{brands.map((b, i) => <option value={b.slug} selected={i === 0}>{b.name}</option>)}</select></div>
+        <div><label for="b">品牌二</label><select id="b">{brands.map((b, i) => <option value={b.slug} selected={i === 1}>{b.name}</option>)}</select></div>
+      </div>
+      <p class="result small">可以先看这几组：{presets.map(([x, y], i) => <>{i > 0 && '、'}<a href={`#a=${x.slug}&b=${y.slug}`}>{x.name} 对 {y.name}</a></>)}</p>
+    </div>
+    {/* 默认的一组对比直接写进 HTML：不开脚本也能看，载入时版面也不会跳 */}
+    <div class="tbl"><table id="cmp" class="kv"><thead><tr><th>项目</th><th id="ha"><a href={compact[0].u}>{compact[0].n}</a></th><th id="hb"><a href={compact[1].u}>{compact[1].n}</a></th></tr></thead><tbody>
+      {compact[0].rows.map((r, i) => <tr><th>{r[0]}</th><td set:html={r[1]} /><td set:html={compact[1].rows[i][1]} /></tr>)}
+    </tbody></table></div>
+    <script type="application/json" id="cmp-data" set:html={JSON.stringify(compact)} />
+    {/* 紧跟在表格后面同步执行：带 #a=…&b=… 打开时，在首次绘制之前就换成指定的两家 */}
+    <script is:inline>
+      (function () {
+        var data = JSON.parse(document.getElementById('cmp-data').textContent);
+        var by = {}; data.forEach(function (d) { by[d.s] = d; });
+        var a = document.getElementById('a'), b = document.getElementById('b');
+        var tbody = document.querySelector('#cmp tbody');
+        var shown = data[0].s + '|' + data[1].s;
+        function fromHash() {
+          var m = new URLSearchParams(location.hash.slice(1));
+          if (by[m.get('a') || '']) a.value = m.get('a');
+          if (by[m.get('b') || '']) b.value = m.get('b');
+          if (a.value === b.value) b.value = data.filter(function (d) { return d.s !== a.value; })[0].s;
+        }
+        function render(keepUrl) {
+          var x = by[a.value], y = by[b.value];
+          if (shown !== x.s + '|' + y.s) {
+            document.getElementById('ha').innerHTML = '<a href="' + x.u + '">' + x.n + '</a>';
+            document.getElementById('hb').innerHTML = '<a href="' + y.u + '">' + y.n + '</a>';
+            tbody.innerHTML = x.rows.map(function (r, i) { return '<tr><th>' + r[0] + '</th><td>' + r[1] + '</td><td>' + y.rows[i][1] + '</td></tr>'; }).join('');
+            shown = x.s + '|' + y.s;
+          }
+          if (!keepUrl) history.replaceState(null, '', '#a=' + x.s + '&b=' + y.s);
+        }
+        fromHash(); render(!location.hash);
+        // 两边选成同一家时，把另一边换成别的品牌，避免自己和自己比
+        function other(keep, change) { if (keep.value === change.value) change.value = data.filter(function (d) { return d.s !== keep.value; })[0].s; }
+        a.addEventListener('change', function () { other(a, b); render(); });
+        b.addEventListener('change', function () { other(b, a); render(); });
+        addEventListener('hashchange', function () { fromHash(); render(); });
+      })();
+    </script>
+    <p class="small">下拉框里的品牌按本站<a href="/#rank">推荐顺序</a>排列，默认并排的是其中前两家。这是编辑部的排法，不是测速名次，可能受合作关系影响。</p>
+    <noscript><p class="note warn">切换品牌需要浏览器开启脚本。下面的条款对照表不需要脚本。</p></noscript>
+    <Disclosure short hasLinks={false} />
+
+    <section id="all">
+      <h2>{N} 家机场的购买条款对照</h2>
+      <p class="sub">按本站<a href="/#rank">推荐顺序</a>排列，这是编辑部的排法，不是测速名次，可能受合作关系影响。这张表只列下单前要对的条款，“付款周期”一列只算价目表列了金额的周期；各档价格在<a href="/plans/">{page('/plans/').h1}</a>，测速资料在<a href="/samples/">{page('/samples/').h1}</a>。</p>
+      <div class="tbl pin"><table>
+        <thead><tr><th>品牌</th><th>付款周期</th><th>优惠码范围</th><th>退款</th><th>试用</th><th>付款方式</th></tr></thead>
+        <tbody>
+          {brands.map((b) => (
+            <tr>
+              <th><a href={b.url}>{b.name}</a></th>
+              <td class="t">{b.cyclesOffered.map((c: string) => CYCLES[c].label.replace('付', '')).join(' / ')}{notedText(b) && <small><br />{notedText(b)}</small>}</td>
+              <td class="t">{couponScope(b)}</td>
+              <td class="t">{REFUND_LABEL[refundClass(b)]}</td>
+              <td class="t">{TRIAL_LABEL[trialClass(b)]}</td>
+              <td class="w">{b.support.payment || '资料未写'}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table></div>
+      <p class="small">退款和试用的资料原文见<a href="/reading/refund-and-trial/">{page('/reading/refund-and-trial/').h1}</a>，优惠码逐家的限制见<a href="/reading/coupon-fine-print/">{page('/reading/coupon-fine-print/').h1}</a>。</p>
+    </section>
+
+    <section class="prose" id="how">
+      <h2>机场价格对比：并排时先看哪几行</h2>
+      <p><strong>先看流量和价格是否在同一量级。</strong>一家每月 150 GB、另一家 200 GB，价格相同，差别一目了然；如果一家最大只到 300 GB 而你需要 500 GB，其他行就不用看了。</p>
+      <p><strong>再看付款周期和退款。</strong>没有月付的档位意味着第一次就要付一年；写明不退款的品牌，第一单更应该选最短周期。两项叠在一起风险最大。</p>
+      <p><strong>然后看优惠码范围。</strong>同样写着 8 折，有的覆盖全部周期套餐，有的只对最便宜一档有效，有的不能用于月付。想买的那一档用不上，折扣就等于没有。</p>
+      <p><strong>测速资料放在最后看。</strong>两家的测速口径不同时不要比数字。口径相同时也只能说明测试当时的情况，读法见<a href="/reading/evening-peak-evidence/">{page('/reading/evening-peak-evidence/').h1}</a>。</p>
+      <p>比完价格，用<a href="/calculator/">费用计算器</a>换成你自己的使用月数再算一遍。</p>
+    </section>
+  </div>
+</Base>

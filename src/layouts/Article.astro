@@ -1,0 +1,79 @@
+---
+// 专题页与文章页共用：标题区、正文、常见问题、延伸阅读。
+import Base from './Base.astro';
+import Art from '../components/Art.astro';
+import Faq from '../components/Faq.astro';
+import Disclosure from '../components/Disclosure.astro';
+import { site } from '../../site.config.mjs';
+import { page, pageByPath } from '../lib/registry.mjs';
+import { brands } from '../lib/data.mjs';
+
+interface Props {
+  path: string;
+  lede: string;
+  related: string[];
+  faq?: { q: string; a: string }[];
+  art?: 'bamboo' | 'pavilion' | 'pine' | 'study';
+  artAlt?: string;
+  itemList?: { name: string; items: { name: string; path: string }[] } | null;
+  disclosure?: boolean;
+  /** 正文里有没有推广外链。不传时按正文实际输出判断 */
+  hasLinks?: boolean;
+}
+const { path, lede, related, faq = [], art, artAlt = '', itemList = null, disclosure = true } = Astro.props;
+const p = page(path);
+const rel = related.map((r) => { const x = pageByPath[r]; if (!x) throw new Error(`${path} 的延伸阅读指向了未登记页面：${r}`); return x; });
+// 先把正文渲染出来，再按实际内容决定披露文案和排序说明：有推广外链才说“本页出现的品牌链接是推广链接”。
+const body = await Astro.slots.render('default');
+const hasLinks = Astro.props.hasLinks ?? /<a\b[^>]*\brel="[^"]*sponsored/.test(body);
+// 排序说明只在“确实有一张表按推荐顺序逐家列出品牌”时输出：
+// 每行取第一个品牌页链接，去掉相邻重复（一家占几行的表），不同品牌不少于 3 家且先后与推荐顺序一致才算。
+// 按价格、按时间排的表不算，免得页头写着“按推荐顺序”，下面的表其实按别的排。
+const order = brands.map((b) => b.slug);
+const inRankOrder = (table: string) => {
+  const seq: number[] = [];
+  for (const row of table.split(/<tr[\s>]/).slice(1)) {
+    const m = row.match(/href="\/plans\/([a-z0-9-]+)\//);
+    const i = m ? order.indexOf(m[1]) : -1;
+    if (i >= 0 && seq[seq.length - 1] !== i) seq.push(i);
+  }
+  return seq.length >= 3 && seq.every((v, k) => k === 0 || v > seq[k - 1]);
+};
+const tables = body.match(/<table[\s>][\s\S]*?<\/table>/g) || [];
+const hasRankTable = tables.some(inRankOrder);
+// 本页有没有逐家列品牌的表（一张表里不少于 3 家，与上面的门槛相同）。没有的话，披露里不写「本页的表按表注写明的依据排」
+const hasBrandTable = tables.some((t) => new Set([...t.matchAll(/href="\/plans\/([a-z0-9-]+)\//g)].map((m) => m[1]).filter((s) => order.includes(s))).size >= 3);
+// 资料核对日期是一个范围：各品牌分别核对，最早和最晚的日期都写出来
+const verified = brands.map((b) => b.verifiedDate).sort();
+const vMin = verified[0], vMax = verified[verified.length - 1];
+// 结构化数据里的 image 用页面上实际出现的题图（与 Art 组件的 <img src> 相同）
+const image = art ? `/images/art/scene-${art}-926.webp` : undefined;
+---
+<Base path={path} faq={faq} itemList={itemList} image={image}>
+  <article class="wrap">
+    <header class="page-head prose">
+      {p.group && <p class="kicker">{p.group}</p>}
+      <h1>{p.h1}</h1>
+      <p class="lede">{lede}</p>
+      <p class="article-meta">
+        <span>发布 <time datetime={p.published}>{p.published}</time></span>
+        <span>更新 <time datetime={p.updated}>{p.updated}</time></span>
+        <span>各品牌资料核对于 {vMin === vMax ? vMin : `${vMin} 至 ${vMax}`}</span>
+        <span>编辑：<a href="/about/">{site.name}{site.editor}</a></span>
+      </p>
+      {hasRankTable && <p class="order-note">本页逐家列出品牌的表，未另注排序依据时按本站<a href="/#rank">推荐顺序</a>排列。这个顺序由编辑部指定，不是测速名次，可能受合作关系影响。</p>}
+    </header>
+    {art && <div class="banner"><Art scene={art} alt={artAlt} eager /></div>}
+    <div class="prose">
+      <Fragment set:html={body} />
+      {faq.length > 0 && <Faq items={faq} />}
+      {disclosure && <Disclosure short hasLinks={hasLinks} ownOrder={!hasRankTable} brandTables={hasBrandTable} />}
+      <aside class="related">
+        <h2>接着读</h2>
+        <ul class="linklist">
+          {rel.map((x) => <li><a href={x.path}>{x.kind === 'brand' ? x.h1 : x.title}</a>{x.teaser && <small>{x.teaser}</small>}</li>)}
+        </ul>
+      </aside>
+    </div>
+  </article>
+</Base>

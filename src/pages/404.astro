@@ -1,0 +1,20 @@
+---
+import Base from '../layouts/Base.astro';
+import Art from '../components/Art.astro';
+---
+<Base path="/404/" noindex bare={{ title: '页面没有找到', description: '这个地址没有对应的页面。' }}>
+  <div class="wrap prose">
+    <header class="page-head">
+      <h1>页面没有找到</h1>
+      <p class="lead">这个地址没有对应的页面，可能是链接写错了，或者页面已经调整。</p>
+    </header>
+    <div class="banner"><Art scene="bamboo" alt="溪边翠竹与停在枝头的小鸟" eager /></div>
+    <p>可以从这几个入口重新找：</p>
+    <ul>
+      <li><a href="/">机场推荐首页</a>：按预算和用量挑</li>
+      <li><a href="/plans/">品牌与套餐目录</a>：按名称查某一家</li>
+      <li><a href="/compare/">机场套餐对比</a>、<a href="/calculator/">费用计算器</a></li>
+      <li><a href="/reading/">选购札记</a>：全部文章与专题</li>
+    </ul>
+  </div>
+</Base>

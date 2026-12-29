@@ -1,0 +1,57 @@
+---
+import Article from '../../layouts/Article.astro';
+import { brands, annualPacks } from '../../lib/data.mjs';
+import { iosVia } from '../../lib/analysis.mjs';
+import { N, names, countText, namesBoth, subNeedSupport, subAllPlans, iosGroups, iosMinVersion, vpnStats } from '../../lib/topicview.mjs';
+
+const needSupport = subNeedSupport.length;
+const nextinNoHow = iosGroups.nextin.filter((b) => !iosGroups.nextinAsk.includes(b));
+// Nextin 那几家，资料写没写怎么获取
+const nextinHow = (b: any) => (!iosGroups.nextin.includes(b) ? null : iosGroups.nextinAsk.includes(b) ? '获取方式：联系客服' : '获取方式资料未写');
+// 单机用量的估算口径与 /vpn/devices/ 一致：轻度每天 0.5 GB，中度每天 3 GB，按 30 天、取整到 10 GB
+const need = (day: number) => Math.ceil((day * 30) / 10) * 10;
+const light = need(0.5), medium = need(3);
+const packGbs = annualPacks.map((a) => a.gb);
+// ItemList 与页面上的表一致：同一顺序，同一链接文字
+const itemList = { name: `Shadowrocket 机场推荐：${N} 家的 iOS 接入方式`, items: brands.map((b) => ({ name: b.name, path: b.url })) };
+const faq = [
+  { q: '有官方 iOS 接入方式，还需要小火箭吗？', a: '不需要。按品牌写的官方方式登录账号就能用。小火箭的用处在于自己控制分流规则，以及在一个应用里管理多家机场的订阅。只有一家机场、没有这些需求的话，用官方方式少一步找客服。' },
+  { q: 'Nextin 是什么？', a: `是资料里 ${iosGroups.nextin.length} 家品牌写的 iOS 登录客户端（${names(iosGroups.nextin)}）。怎么获取，${iosGroups.nextinAsk.length > 0 ? `只有${names(iosGroups.nextinAsk)}写了“具体获取方式联系客服”，其余 ${nextinNoHow.length} 家没有写` : '资料都没有写'}，买之前问清楚。` },
+  { q: 'iPhone 用户每月需要多少流量？', a: `按本站的估算口径，只做网页和聊天每月约 ${light} GB，每天再看 1 小时 1080p 视频约 ${medium} GB。在家连 Wi-Fi 时电脑也一起用，就要按<a href="/vpn/devices/">多设备</a>的算法相加。` },
+];
+---
+<Article path="/shadowrocket/airports/" art="pavilion" artAlt="湖畔亭子、垂柳与白石拱桥" faq={faq} itemList={itemList}
+  lede={`iPhone 用户挑 Shadowrocket 机场，要多看一件事：这家在 iOS 上怎么接入。${countText(namesBoth.length)}在资料里点名支持 Shadowrocket，订阅链接都要先找客服；不用小火箭的话，${iosGroups.listed.length} 家在支持系统里直接列了 iOS，${iosGroups.nextin.length} 家要通过 Nextin 登录${iosGroups.own.length > 0 ? `，${iosGroups.own.length} 家写的是官方自研客户端` : ''}。`}
+  related={['/shadowrocket/', '/clients/', '/reading/annual-under-100/', '/clash/airports/']}>
+
+  <h2>Shadowrocket 机场对照：{N} 家在 iPhone 上的官方接入方式</h2>
+  <p class="sub">iPhone 上有两条路：品牌写的官方接入方式，或者小火箭加订阅。这张表列的是第一条，“iOS 版本”一列只在资料写了最低版本时有数字。小火箭要的订阅，{countText(needSupport)}写了要先联系客服，逐家的写法在<a href="/clash/airports/">Clash 机场推荐</a>的“订阅怎么拿”一列。</p>
+  <div class="tbl pin"><table>
+    <thead><tr><th>品牌</th><th>官方 iOS 接入</th><th class="n">iOS 版本</th></tr></thead>
+    <tbody>{brands.map((b) => <tr><th><a href={b.url}>{b.name}</a></th><td class="t">{iosVia(b)}{nextinHow(b) && <small><br />{nextinHow(b)}</small>}</td><td class="n">{iosMinVersion(b) ? `${iosMinVersion(b)} 及以上` : '未写'}</td></tr>)}</tbody>
+  </table></div>
+
+  <h2>iPhone 机场推荐先分三种接入情况</h2>
+  <ul>
+    <li><strong>支持系统里直接列了 iOS（{iosGroups.listed.length} 家）。</strong>资料没有写这些品牌的 iOS 客户端从哪里装，统一写的是客户端仅限官网下载。装不上的时候，退路就是小火箭加订阅。</li>
+    <li><strong>通过 Nextin 登录（{iosGroups.nextin.length} 家）。</strong>{names(iosGroups.nextin)}。{iosGroups.nextinAsk.length > 0 && `${names(iosGroups.nextinAsk)}写了获取方式要联系客服，其余 ${nextinNoHow.length} 家没有写怎么获取。`}买之前先确认自己能装上 Nextin。</li>
+    {iosGroups.own.length > 0 && <li><strong>官方自研客户端（{iosGroups.own.length} 家）。</strong>{iosGroups.own.map((b) => `${b.name}的资料写的是“${b.client.systems}”`).join('；')}，iPhone 上用的是品牌自己的客户端。</li>}
+    {iosGroups.withVersion.length > 0 && <li><strong>写了 iOS 最低版本的 {iosGroups.withVersion.length} 家。</strong>{iosGroups.withVersion.map((b) => `${b.name}（iOS ${iosMinVersion(b)} 及以上）`).join('、')}。其余 {N - iosGroups.withVersion.length} 家资料未写，旧 iPhone 先问一句。</li>}
+  </ul>
+
+  <h2>小火箭机场推荐：订阅这一步怎么问</h2>
+  <p>资料里的订阅说明不分客户端，小火箭和 Clash 是同一段话：{countText(needSupport)}写了要先联系客服。写明所有套餐都能拿订阅的有 {subAllPlans.length} 家，其余 {N - subAllPlans.length} 家没有写范围，所以下面第二句要特别问。</p>
+  <ol>
+    <li>我用 iPhone 和 Shadowrocket，买完多久能给订阅链接？</li>
+    <li>我想买的这一档可以开通第三方客户端订阅吗？年付小包和流量包也可以吗？</li>
+    <li>订阅里会显示剩余流量和到期时间吗？</li>
+    <li>如果小火箭连不上，可以改用官方的 iOS 接入方式吗，怎么装？</li>
+  </ol>
+
+  <h2>只在手机上用，要多大的套餐</h2>
+  <p>按本站的估算口径，一台手机只做网页和聊天每月约 {light} GB，每天再看 1 小时 1080p 视频约 {medium} GB。{N} 家的入门档每月给 {vpnStats.entryGbMin} 到 {vpnStats.entryGbMax} GB{vpnStats.entryGbMin >= medium ? '，都够一个中度用户' : ''}；年付小包每月 {Math.min(...packGbs)} 到 {Math.max(...packGbs)} GB，够轻度、不够中度。</p>
+  <p>这一页不重复列价格：按月付看<a href="/reading/monthly-around-20/">便宜机场推荐</a>，一年付一次看<a href="/reading/annual-under-100/">年付 100 元以内的小包</a>，偶尔才用看<a href="/reading/no-expiry-packs/">不限时流量包值不值</a>。第一次接触某个品牌，先买一个月的月付档。</p>
+
+  <h2>拿到链接之后</h2>
+  <p>按<a href="/shadowrocket/">Shadowrocket 怎么用</a>里的步骤添加订阅，路由模式选“配置”。连上以后在晚上用几天，再决定续不续。</p>
+</Article>

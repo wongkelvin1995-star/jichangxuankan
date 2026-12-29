@@ -1,0 +1,82 @@
+{
+ "kuajie": {
+  "src": "/images/brands/kuajie.webp",
+  "bytes": 2046
+ },
+ "wavenet": {
+  "src": "/images/brands/wavenet.webp",
+  "bytes": 7954
+ },
+ "lingmao": {
+  "src": "/images/brands/lingmao.webp",
+  "bytes": 4516
+ },
+ "muguang": {
+  "src": "/images/brands/muguang.webp",
+  "bytes": 4860
+ },
+ "quanqiuyun": {
+  "src": "/images/brands/quanqiuyun.webp",
+  "bytes": 4052
+ },
+ "shanyue": {
+  "src": "/images/brands/shanyue.webp",
+  "bytes": 3996
+ },
+ "shenxing": {
+  "src": "/images/brands/shenxing.webp",
+  "bytes": 3416
+ },
+ "tiziyun": {
+  "src": "/images/brands/tiziyun.webp",
+  "bytes": 3112
+ },
+ "weifeng": {
+  "src": "/images/brands/weifeng.webp",
+  "bytes": 1754
+ },
+ "weitu": {
+  "src": "/images/brands/weitu.webp",
+  "bytes": 2744
+ },
+ "wuyou": {
+  "src": "/images/brands/wuyou.webp",
+  "bytes": 6214
+ },
+ "stardream": {
+  "src": "/images/brands/stardream.webp",
+  "bytes": 1756
+ },
+ "yinxingren": {
+  "src": "/images/brands/yinxingren.webp",
+  "bytes": 3920
+ },
+ "firefly": {
+  "src": "/images/brands/firefly.webp",
+  "bytes": 4434
+ },
+ "sogo": {
+  "src": "/images/brands/sogo.webp",
+  "bytes": 2612
+ },
+ "dalaoyun": {
+  "src": "/images/brands/dalaoyun.webp",
+  "bytes": 6072
+ },
+ "flyv": {
+  "src": "/images/brands/flyv.webp",
+  "bytes": 5608
+ },
+ "flycat": {
+  "src": "/images/brands/flycat.webp",
+  "bytes": 6056
+ },
+ "guangsu": {
+  "src": "/images/brands/guangsu.webp",
+  "bytes": 4142
+ },
+ "lingdongyun": {
+  "src": "/images/brands/lingdongyun.webp",
+  "bytes": 2378
+ }
+}

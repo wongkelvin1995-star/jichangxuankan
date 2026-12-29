@@ -1,0 +1,54 @@
+---
+import Base from '../layouts/Base.astro';
+import { site } from '../../site.config.mjs';
+import { brands, stats, verifyRangeText, verifyBasisText } from '../lib/data.mjs';
+import { page } from '../lib/registry.mjs';
+const p = page('/about/');
+const N = stats.brandCount;
+const rankedCount = brands.filter((b) => b.rankInfo).length;
+---
+<Base path="/about/">
+  <div class="wrap prose">
+    <header class="page-head">
+      <h1>{p.h1}</h1>
+      <p class="lead">{site.name}是一个整理机场套餐资料的站点。这一页说明谁在编辑、数据从哪里来、我们和所列品牌是什么关系，以及发现错误怎么告诉我们。</p>
+      <p class="small">本页更新 <time datetime={p.updated}>{p.updated}</time></p>
+    </header>
+
+    <section id="editor">
+      <h2>谁在编辑</h2>
+      <p>页面内容由{site.name}{site.editor}整理和撰写。品牌资料由站长核实后提供，编辑负责把资料整理成可以比较的结构，写出计算方法和分析，并在资料变化时更新。</p>
+      <p>我们写东西的原则很简单：能核对的写清楚出处，核对不了的写明是品牌自述，没有的就写没有。</p>
+    </section>
+
+    <section id="data">
+      <h2>数据来源</h2>
+      <p>全站数据来自 {N} 份品牌资料，{verifyRangeText}。价格、流量规则和客服条款依据{verifyBasisText}；测速记录来自品牌方和站长（站长的单节点测速与站长提供的客户端截图），在页面上逐条注明。核对与计算的方法见<a href="/method/">{page('/method/').h1}</a>。</p>
+      <p>价格和条款随时可能变化，下单时以各品牌结算页显示的为准。</p>
+    </section>
+
+    <section id="disclosure">
+      <h2>利益披露</h2>
+      <ul>
+        <li>本站收录的 {N} 家品牌全部带推广链接。读者通过这些链接注册或购买，本站可能获得佣金。</li>
+        <li>正因为如此，本站只收录了有推广合作的品牌。没有出现在这里的品牌不代表不好，这里的范围也不等于整个市场。</li>
+        <li>佣金不改变页面上的价格。所有推广链接都标注了“推广链接”字样，并带有 sponsored 和 nofollow 属性。</li>
+        <li>品牌的先后是编辑部的推荐顺序，由人指定，可能受合作关系影响，不是测速名次，也不是按分数排的。前 {rankedCount} 家排在那里的理由和不足写在<a href="/#rank">首页的推荐排行</a>里{N > rankedCount && `，其余 ${N - rankedCount} 家排在后面，彼此按最低月付从低到高，没有逐家写理由`}。</li>
+        <li>按预算的起点、筛选表和文章里的对照表由写在页面上的固定条件从数据算出，和推荐顺序无关，规则见<a href="/method/#order">排序与推荐的规则</a>。</li>
+        <li>页面上的优惠码来自品牌资料。能不能用、能省多少，以结算页为准。</li>
+      </ul>
+    </section>
+
+    <section id="correction">
+      <h2>纠错</h2>
+      <p>发现价格过期、条款写错或链接失效，请告诉我们页面地址、错在哪里、你看到的正确信息及其日期。核实后会更正，并在首页的<a href="/#changes">更新记录</a>里登记。</p>
+      {/* 联系方式取 .env 的 SITE_CONTACT。没有填的时候写给读者一句实话，不编邮箱；上线前要由站长填上 */}
+      <p>{site.contact ? <>联系方式：{site.contact}</> : '纠错渠道还没有开通，开通后会写在这里。'}</p>
+    </section>
+
+    <section id="use">
+      <h2>使用提示</h2>
+      <p>本站只提供套餐资料的整理和比较，不提供网络接入服务。请遵守你所在地的法律法规使用网络服务，并只通过各品牌官网注册和付款，不购买来历不明的账号和订阅链接。</p>
+    </section>
+  </div>
+</Base>

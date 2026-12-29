@@ -1,0 +1,110 @@
+---
+// 核实方法页。七项的名称直接取 data.mjs 的 checkItems，这里只写每项的判定标准；标准要和 checkItems 的判断逐条对得上。
+// D20 定的那两个字只许出现在 #no-score 这一节（从它的 H2 到下一个 H2），连注释里也不要写：scripts/tests/sitewide.test.mjs 按源文件全文查。
+// 被别的页面链着的 id：#checks、#evidence、#order，改页面时保留。
+import Base from '../layouts/Base.astro';
+import { site } from '../../site.config.mjs';
+import { brands, checkItems, stats, speedGroups, featured, STATS_DATE, RECENT_DAYS, verifyRangeText, verifyBasisText } from '../lib/data.mjs';
+import { ranking, RANK_UPDATED } from '../data/ranking.mjs';
+import { page } from '../lib/registry.mjs';
+// 三种口径的家数相加比有测速资料的家数多：有的品牌两种口径都有记录。品牌名和多出来的家数和首页用同一份计算
+import { speedFacts as sp } from '../lib/homeview.mjs';
+// 资料里有没有测速一节：没有这一节的（目前只有灵动云）和只写「待观察实测中」的分开数，与 /samples/ 同一份名单
+import { noSpeed } from '../lib/topicview.mjs';
+
+const p = page('/method/');
+const N = stats.brandCount;
+const items = checkItems(brands[0]);
+const criteria: Record<string, string> = {
+  month: '常规周期套餐里至少有一档列了月付价。限时开放的档位不算。',
+  refund: '退款一栏写的是「提供退款」或「支持不满意退款」，或者写明不支持退款。只说可以申请、没写条件的算需问客服，写「以客服答复为准」「未公布」的也一样，都不计入。只写某一类商品不退的（如「特殊商品不支持退款」），其余订单能不能退没有写，也算需问客服。',
+  nodes: '节点总数是一个确切数字。写「50+」这类约数的不算。',
+  coupon: '优惠码对全部常规周期套餐有效，而且不限付款周期。只对某一档有效、或者某个付款周期用不了的不算。',
+  speed: '品牌资料里至少有一条测速记录。',
+  bandwidth: '测速记录里有带宽读数（品牌方批量测速或站长单节点测速）。只有延迟截图的不算。',
+  recent: `最近一条测速记录距统计基准日 ${STATS_DATE} 不超过 ${RECENT_DAYS} 天。记录的日期是一个区间时，按起始日算。`,
+};
+const tally = items.map((it: any) => ({ ...it, n: brands.filter((b) => checkItems(b).find((c: any) => c.key === it.key).ok).length }));
+---
+<Base path="/method/">
+  <div class="wrap prose">
+    <header class="page-head">
+      <h1>{p.h1}</h1>
+      <p class="lead">{site.name}不给机场打星级，也没有做过跨品牌的统一测速。首页的推荐顺序是编辑部排的。这一页写清楚数据从哪里来、怎么核对、页面上的数字怎么算、七个可核对项各怎么判定，以及哪些事情我们没有做。</p>
+      <p class="small">本页更新 <time datetime={p.updated}>{p.updated}</time></p>
+    </header>
+
+    <section id="source">
+      <h2>数据从哪里来</h2>
+      <p>全站只用一份数据源：{N} 份品牌资料。每份资料包含基本信息、线路与节点、套餐与价格、流量规则、设备与客户端、流媒体与 AI、优惠码、客服与付款，并标有核对日期和更新日期；{N - noSpeed.noSection.length} 份另有测速一节，其中 {noSpeed.statedPending.length} 份在这一节只写了“待观察实测中”。页面用的是{verifyBasisText}；{verifyRangeText}。</p>
+      <p>导入时程序会逐条检查：每家必须有中文名、推广链接、优惠码，每档周期套餐必须有流量和月付价，年付小包、流量包和定制线路的价格必须是有效数字。任何一项缺失，导入就会失败，不会带着空数据上线。</p>
+      <p>以下内容本站没有独立验证，页面上都按「品牌自述」处理：线路类型（IPLC、IEPL 等）、流媒体和 AI 工具的支持列表、不限速和不限设备的说法、品牌方提供的测速数据。</p>
+    </section>
+
+    <section id="calc">
+      <h2>页面上的数字怎么算</h2>
+      <div class="tbl"><table>
+        <thead><tr><th>数字</th><th>算法</th></tr></thead>
+        <tbody>
+          <tr><th>最低月付</th><td class="t">该品牌所有常规周期套餐里月付价最低的一档。限时开放的档位不计入。</td></tr>
+          <tr><th>最低年付</th><td class="t">年付小包和周期套餐年付价里最低的一个。</td></tr>
+          <tr><th>折合每月</th><td class="t">一次实付金额除以该周期包含的月数。</td></tr>
+          <tr><th>每 GB</th><td class="t">折合每月的金额除以每月流量。不限时流量包是价格除以流量。</td></tr>
+          <tr><th>保本月数</th><td class="t">长周期价格除以月付价，向下取整再加 1。用满这个月数，长周期才比逐月付款省。</td></tr>
+          <tr><th>首单价</th><td class="t">优惠码适用于该档位和该周期时，原价乘以折扣；不适用时等于原价。</td></tr>
+        </tbody>
+      </table></div>
+      <p>这些算法在<a href="/calculator/">费用计算器</a>、品牌页和文章里是同一套代码，并有自动测试核对。</p>
+    </section>
+
+    <section id="checks">
+      <h2>七个可核对项各怎么判定</h2>
+      <p>首页和品牌页上的「可核对 n/{items.length}」数的是资料写清楚了几项：一家的资料里，有几项是读者可以自己逐条核对的。它不是分数，项数多不代表线路好，项数少也不代表不好。推荐顺序不按这七项排。</p>
+      <ol>
+        {tally.map((t: any) => <li><strong>{t.label}</strong>（{t.n === N ? `${N} 家都满足` : `${N} 家里 ${t.n} 家满足`}）<br />{criteria[t.key]}</li>)}
+      </ol>
+      <p class="small">每家满足哪几项，见首页的<a href="/#checks">每家资料有几项能核对</a>和各品牌页。</p>
+    </section>
+
+    <section id="no-score">
+      <h2>为什么本站不做机场评分</h2>
+      <p>机场评分要有长期、同条件的实测才站得住，本站没有这样的数据：{N} 家里 {stats.withSpeed} 家有测速资料，分三种口径，由品牌方或站长提供，互相不能比；另外 {N - stats.withSpeed} 家没有测速资料。没有依据就给出一个几点几分的数字，对读者没有帮助。</p>
+      <p>所以本站不打分，不给星级，用上面七个可核对项代替，它只说明资料写清楚了几项。推荐顺序也不是按分数排的，是编辑部指定的，旁边写的是理由和短处，规则见下面的<a href="#order">排序与推荐的规则</a>。</p>
+    </section>
+
+    <section id="evidence">
+      <h2>测速证据分哪三种口径</h2>
+      <p>测速记录按测试口径分成三组，各组之间不做比较：</p>
+      <ul>
+        <li><strong>品牌方批量测速（{speedGroups.miaoko.length} 家）</strong>：测速图里的每个节点，高带宽测试线路，多线程。能看带宽上限和异常节点，由品牌方提供。</li>
+        <li><strong>客户端节点延迟截图（{speedGroups.latency.length} 家）</strong>：全部或部分节点，只有延迟。能看节点是否响应，看不出下载速度。</li>
+        <li><strong>站长单节点测速（{speedGroups.ipcheck.length} 家）</strong>：单个节点一次读数，有上传、下载、抖动。信息最细，覆盖最窄。</li>
+      </ul>
+      <p>{sp.multiText && `${sp.multiText}，每种口径里都算一家，所以三组相加比有测速资料的 ${stats.withSpeed} 家多 ${sp.multiExtra} 家。`}另有 {speedGroups.none.length} 家没有测速资料，页面如实标注。异常节点（速度为 0、超时、无读数）照原样登记。同一口径内部，测试时间相差较大或测试条件存疑的记录会单独说明，例如<a href="/samples/#g1">测速记录页</a>里对大佬云的处理。</p>
+    </section>
+
+    <section id="order">
+      <h2>排序与推荐的规则</h2>
+      <p>全站有两种顺序，来历不同，页面上分开标注。</p>
+      <p><strong>推荐顺序是人排的。</strong>首页的<a href="/#rank">推荐排行</a>、品牌目录和各专题里按推荐顺序排的表，用的是编辑部的推荐顺序，目前主推{featured.name}。前 {ranking.length} 家是逐家指定的，各写了排在这里的理由和要留意的地方，理由只用资料里能核对的事实；其余 {N - ranking.length} 家排在后面，彼此按最低月付从低到高，没有逐家写理由。这个顺序不是测速名次，也不是按分数排的；本站与所列品牌都有推广合作，顺序可能受合作关系影响。最近一次调整在 {RANK_UPDATED}。</p>
+      <p><strong>价格类的结果是算出来的。</strong>首页的四个按预算起点、筛选表和文章里的对照表，用固定条件从数据里算，例如「月付不超过 ¥25 的档位里流量最多的一档」。条件写在卡片、表题或表注上，并列的一起列出，不拿推荐顺序决胜。所以你会看到某个预算下流量最多的一档并不是排在第一位的品牌，这是两回事。</p>
+    </section>
+
+    <section id="update">
+      <h2>更新规则</h2>
+      <p>页面的更新日期只在内容发生实际变化时修改。程序每次导入品牌资料都会给每家生成一个内容指纹，指纹没变就不动日期。每次变化登记在首页的<a href="/#changes">更新记录</a>里。</p>
+      <p>资料核对日期超过 60 天的品牌，检查脚本会报出来提醒复核。</p>
+    </section>
+
+    <section id="limits">
+      <h2>我们没有做的事</h2>
+      <ul>
+        <li>没有对 {N} 家做同一条件下的统一实测，所以没有跨品牌的速度结论。</li>
+        <li>没有收录没有推广合作的品牌，所以这里的范围不等于整个市场。</li>
+        <li>没有验证品牌的线路类型和解锁列表。</li>
+        <li>没有用户评价和打分数据，页面上也不展示这类内容。</li>
+      </ul>
+      <p>商业关系的完整说明在<a href="/about/#disclosure">关于本站</a>。</p>
+    </section>
+  </div>
+</Base>

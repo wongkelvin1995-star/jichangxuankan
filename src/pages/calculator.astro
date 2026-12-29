@@ -1,0 +1,124 @@
+---
+import Base from '../layouts/Base.astro';
+import { brands, yuan, round2 } from '../lib/data.mjs';
+import { breakEven, costByCycle } from '../lib/calc.mjs';
+import { page } from '../lib/registry.mjs';
+
+const p = page('/calculator/');
+const compact = brands.map((b) => ({
+  s: b.slug, n: b.name, d: b.coupon.discount, cs: b.couponScope,
+  p: b.plans.cycle.filter((x: any) => !x.limited).map((x: any) => ({ n: x.name, g: x.gb, pr: x.prices })),
+}));
+// 静态内容：每家入门档的保本月数，不依赖脚本
+const rows = brands.map((b) => {
+  const e = b.plans.cycle.find((x: any) => x.name === b.minMonth.plan);
+  const y = e.prices.year ? breakEven(e.prices.month, e.prices.year) : null;
+  const h = e.prices.half ? breakEven(e.prices.month, e.prices.half) : null;
+  return { b, e, y, h };
+});
+const ex = brands.find((b) => b.slug === 'guangsu')!.plans.cycle[0];
+const ex5 = costByCycle(ex.prices, 5);
+// 默认选项下的结果在构建时就写进 HTML：下拉框第一家品牌的第一档、用 12 个月、不用优惠码。
+// 页面脚本用同一个 costByCycle 和同样的行模板重算，默认状态下算出来的内容与这里逐字相同；改这里的行模板时要同步改下面脚本里的 render()。
+const DEF_MONTHS = 12;
+const def = compact[0];
+const defPlan = def.p[0];
+const defRows = costByCycle(defPlan.pr, DEF_MONTHS);
+const defNote = `用 ${DEF_MONTHS} 个月、每月 ${defPlan.g} GB，最省的是${defRows[0].label}，共 ${yuan(defRows[0].total)}。`;
+// “现在显示的是哪一档”这句也由脚本按当前选项重写（从品牌页带 #b= 进来时品牌会变），默认状态下两边逐字相同。
+const defState = `现在显示的是${def.n}「${defPlan.n}」用 ${DEF_MONTHS} 个月、不用优惠码的结果，换一个选项表格会跟着重算。`;
+---
+<Base path="/calculator/">
+  <div class="wrap">
+    <header class="page-head">
+      <h1>{p.h1}</h1>
+      <p class="lead">选一档套餐，填你打算用几个月。这个机场费用计算器会算出每种付款周期一共要付多少、折合每个实际使用的月份多少钱，以及会不会多付了用不上的月份。</p>
+      <p class="small">本页更新 <time datetime={p.updated}>{p.updated}</time></p>
+    </header>
+
+    <div class="tool">
+      <div class="fields">
+        <div><label for="cb">品牌</label><select id="cb">{brands.map((b) => <option value={b.slug}>{b.name}</option>)}</select></div>
+        <div><label for="cp">套餐</label><select id="cp">{def.p.map((x, i) => <option value={i}>{x.n}（{x.g} GB/月）</option>)}</select></div>
+        <div><label for="cm">打算用几个月</label><input id="cm" type="number" min="1" max="36" step="1" value={DEF_MONTHS} inputmode="numeric" /></div>
+        <div><label for="cc">首单用优惠码</label><select id="cc"><option value="0">不用</option><option value="1">用（只算第一次付款）</option></select></div>
+      </div>
+      <div class="tbl"><table id="calc"><thead><tr><th>付款方式</th><th class="n">付几次</th><th class="n">总支出</th><th class="n">实际每月</th><th class="n">多付的月数</th></tr></thead><tbody>
+        {defRows.map((r, i) => (
+          <tr class={i === 0 ? 'hl' : undefined}><th>{r.label}{i === 0 && <>{' '}<span class="tag">最省</span></>}</th><td class="n">{r.times} 次</td><td class="n">{yuan(r.total)}</td><td class="n">{yuan(r.perUsedMonth)}</td><td class="n">{r.unusedMonths ? `${r.unusedMonths} 个月` : '0'}</td></tr>
+        ))}
+      </tbody></table></div>
+      <p class="result" id="calc-note" aria-live="polite">{defNote}</p>
+      <p class="small" id="calc-state">{defState}</p>
+    </div>
+    <noscript><p class="note warn">换品牌、套餐和月数需要浏览器开启脚本，上面是默认选项的结果。下面的保本月数表不需要脚本。</p></noscript>
+
+    <section class="prose" id="how">
+      <h2>计算器是怎么算的</h2>
+      <p>假设你一直用同一种付款周期续下去，直到覆盖你要用的月数。比如打算用 5 个月：月付要付 5 次；季付要付 2 次，买到的是 6 个月，多出 1 个月用不上；年付付 1 次，买到 12 个月，多出 7 个月。总支出除以你实际使用的月数，就是“实际每月”。</p>
+      <p>以光速云{ex.name}为例，用 5 个月：{ex5.map((r) => `${r.label}共 ${yuan(r.total)}`).join('，')}。最省的是{ex5[0].label}。同一档套餐换一个月数，结论可能完全不同，这也是不能只看“年付折合每月多少钱”的原因。</p>
+      <p>没有算进去的东西：续费时价格可能变化；优惠码多数只限首单，计算器里的“首单用优惠码”只给第一次付款打折，而且只在该档位和周期适用时才生效；退款按各家条款，不在计算范围内。</p>
+    </section>
+
+    <section id="breakeven">
+      <h2>{brands.length} 家入门档的保本月数</h2>
+      <p class="sub">保本月数：长周期的钱相当于几个月的月付。实际使用超过这个数，长周期才比逐月付款省。下表和上面的品牌下拉框都按本站<a href="/#rank">推荐顺序</a>排列，这是编辑部的排法，不是测速名次，可能受合作关系影响。</p>
+      <div class="tbl"><table>
+        <thead><tr><th>品牌</th><th>入门档</th><th class="n">月付</th><th class="n">半年付</th><th class="n">半年付保本</th><th class="n">年付</th><th class="n">年付保本</th></tr></thead>
+        <tbody>
+          {rows.map(({ b, e, y, h }) => (
+            <tr>
+              <th><a href={`${b.url}#yearly`}>{b.name}</a></th><td>{e.name}</td><td class="n">{yuan(e.prices.month)}</td>
+              <td class="n">{e.prices.half ? yuan(e.prices.half) : '—'}</td><td class="n">{h ? `用满 ${h.months} 个月` : '—'}</td>
+              <td class="n">{e.prices.year ? yuan(e.prices.year) : '—'}</td><td class="n">{y ? `用满 ${y.months} 个月` : '—'}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table></div>
+      <p class="small">表里出现“—”表示资料没有列出这种付款周期。更细的分析见<a href="/reading/annual-stop-early/">提前停用，年付还划算吗</a>和<a href="/reading/first-order-vs-yearly/">首月优惠与全年实际支出</a>；想换品牌比较，去<a href="/compare/">机场套餐对比</a>；按全年 12 个月排预算，见<a href="/2027/">2027 机场推荐</a>。</p>
+    </section>
+  </div>
+  <script type="application/json" id="calc-data" set:html={JSON.stringify(compact)} />
+  <script>
+    import { costByCycle } from '../lib/calc.mjs';
+    const data: any[] = JSON.parse(document.getElementById('calc-data')!.textContent!);
+    const by = Object.fromEntries(data.map((d) => [d.s, d]));
+    const $ = (id: string) => document.getElementById(id) as HTMLSelectElement & HTMLInputElement;
+    const yuan = (n: number) => '¥' + Math.round(n * 100) / 100;
+    function fillPlans() {
+      $('cp').innerHTML = by[$('cb').value].p.map((x: any, i: number) => `<option value="${i}">${x.n}（${x.g} GB/月）</option>`).join('');
+    }
+    // 默认选项的结果已经在构建时写进 HTML（见上面 frontmatter 的 defRows / defNote）。
+    // 这里的行模板和说明文字要与静态输出保持一致，载入时重算一遍不会让版面变化。
+    function render() {
+      const brand = by[$('cb').value];
+      const plan = brand.p[+$('cp').value] || brand.p[0];
+      const months = Math.min(36, Math.max(1, Math.round(+$('cm').value || 1)));
+      const wantCoupon = $('cc').value === '1' && brand.d;
+      const planOk = !brand.cs?.plans || brand.cs.plans.includes(plan.n);
+      let rows = costByCycle(plan.pr, months);
+      if (wantCoupon && planOk) {
+        rows = rows.map((r: any) => {
+          const ok = !brand.cs?.cycles || brand.cs.cycles.includes(r.cycle);
+          if (!ok) return { ...r, noCoupon: true };
+          const total = Math.round((r.total - plan.pr[r.cycle] * (1 - brand.d)) * 100) / 100;
+          return { ...r, total, perUsedMonth: Math.round((total / months) * 100) / 100 };
+        }).sort((a: any, b: any) => a.total - b.total);
+      }
+      document.querySelector('#calc tbody')!.innerHTML = rows.map((r: any, i: number) =>
+        `<tr${i === 0 ? ' class="hl"' : ''}><th>${r.label}${i === 0 ? ' <span class="tag">最省</span>' : ''}${r.noCoupon ? ' <span class="tag warn">此周期不能用码</span>' : ''}</th><td class="n">${r.times} 次</td><td class="n">${yuan(r.total)}</td><td class="n">${yuan(r.perUsedMonth)}</td><td class="n">${r.unusedMonths ? r.unusedMonths + ' 个月' : '0'}</td></tr>`).join('');
+      const note = [];
+      if (wantCoupon && !planOk) note.push(`${brand.n}的优惠码不适用于「${plan.n}」，上表按原价计算。`);
+      if ($('cc').value === '1' && brand.cs?.newOnly) note.push('这家的优惠码限新用户。');
+      note.push(`用 ${months} 个月、每月 ${plan.g} GB，最省的是${rows[0].label}，共 ${yuan(rows[0].total)}。`);
+      document.getElementById('calc-note')!.textContent = note.join('');
+      document.getElementById('calc-state')!.textContent = `现在显示的是${brand.n}「${plan.n}」用 ${months} 个月、${wantCoupon && planOk ? '首单用优惠码' : '不用优惠码'}的结果，换一个选项表格会跟着重算。`;
+      history.replaceState(null, '', `#b=${brand.s}`);
+    }
+    const h = new URLSearchParams(location.hash.slice(1)).get('b');
+    if (h && by[h]) $('cb').value = h;
+    fillPlans(); render();
+    $('cb').addEventListener('change', () => { fillPlans(); render(); });
+    ['cp', 'cm', 'cc'].forEach((id) => $(id).addEventListener('input', render));
+  </script>
+</Base>

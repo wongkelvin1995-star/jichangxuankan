@@ -1,0 +1,93 @@
+---
+// 品牌目录。行的先后是编辑部推荐顺序；列和首页的排行、筛选表都不一样：这里看每家有几档、几种付款周期、优惠码管几档、资料能核对几项、最近一次测速是哪天。
+import Base from '../../layouts/Base.astro';
+import Art from '../../components/Art.astro';
+import Disclosure from '../../components/Disclosure.astro';
+import { brands, annualPacks, unlimitedPacks, dedicated, yuan, stats, checkScore, latestSpeedDateText, takeWithTies, verifyRangeText } from '../../lib/data.mjs';
+import { regularPlans, limitedPlans } from '../../lib/brandview.mjs';
+import { couponScopeText } from '../../lib/homeview.mjs';
+import { longestCycle } from '../../lib/topicview.mjs';
+import { page } from '../../lib/registry.mjs';
+
+const p = page('/plans/');
+const N = brands.length;
+const itemList = { name: p.h1, items: brands.map((b) => ({ name: b.name, path: b.url })) };
+// 每 GB 最低的不限时流量包，并列的全带上
+const cheapestPacks = takeWithTies(unlimitedPacks, 1, (u: any) => u.perGb);
+// 付款周期只数价目表列了金额的；noted 是资料另外提到、没有列金额的两年付、三年付（与 /2027/、/compare/ 同一份结果）
+const rows = brands.map((b) => ({
+  b, tiers: regularPlans(b).length, limited: limitedPlans(b).length,
+  cycles: b.cyclesOffered.length, longest: longestCycle(b).label, noted: longestCycle(b).noted as string[],
+  coupon: couponScopeText(b), check: checkScore(b), speed: latestSpeedDateText(b),
+}));
+// 导语里的档数与表里的「档位数」同一口径：常规档和限时档分开数，加起来才是 stats.cyclePlanCount
+const regularCount = rows.reduce((n, r) => n + r.tiers, 0);
+const limitedCount = rows.reduce((n, r) => n + r.limited, 0);
+const notedRows = rows.filter((r) => r.noted.length > 0);
+---
+<Base path="/plans/" itemList={itemList}>
+  <div class="wrap">
+    <header class="page-head">
+      <h1>{p.h1}</h1>
+      <p class="lead">{N} 家机场套餐的目录：{regularCount} 档常规周期套餐{limitedCount > 0 && `（另有 ${limitedCount} 档限时）`}、{stats.annualPackCount} 档年付小包、{stats.unlimitedCount} 档不限时流量包和 {stats.dedicatedCount} 档定制线路，从这里进各家的品牌页。这份机场列表只收了与本站有推广合作的 {N} 家，不是整个市场。</p>
+      <p class="meta">{verifyRangeText}</p>
+      <p class="small">本页更新 <time datetime={p.updated}>{p.updated}</time></p>
+    </header>
+    <div class="banner"><Art scene="study" alt="窗前书案上摊开的书册与笔墨，窗外青山" eager /></div>
+
+    <div class="tool">
+      <label for="q">按名称查品牌（中文名、英文名或别名）</label>
+      <input id="q" type="search" placeholder="例如：灵动云、FlyV、V2云" autocomplete="off" />
+      <p class="result" id="q-count" aria-live="polite">共 {brands.length} 家。</p>
+    </div>
+
+    <p class="sub">按本站<a href="/#rank">推荐顺序</a>排列，这是编辑部的排法，不是测速名次，可能受合作关系影响。想按价格和流量找，用<a href="/#filter">首页筛选表</a>。</p>
+    <div class="tbl pin"><table id="brand-table">
+      <caption>{N} 家品牌：档位、付款周期、优惠码范围与可核对项</caption>
+      <thead><tr><th>品牌</th><th class="n">顺序</th><th class="n">月付起价</th><th class="n">档位数</th><th class="n">付款周期</th><th>优惠码范围</th><th class="n">可核对</th><th>最近测速</th></tr></thead>
+      <tbody>
+        {rows.map(({ b, tiers, limited, cycles, longest, noted, coupon, check, speed }) => (
+          <tr data-k={`${b.name} ${b.nameEn} ${b.alias}`.toLowerCase()}>
+            <th><a href={b.url}>{b.name}</a></th>
+            <td class="n">{b.rank}</td>
+            <td class="n">{yuan(b.minMonth.price)}<small><br />{b.minMonth.gb} GB</small></td>
+            <td class="n">{tiers} 档{limited > 0 && <small><br />另有 {limited} 档限时</small>}</td>
+            <td class="n">{cycles} 种<small><br />最长{longest}{noted.length > 0 && <><br />另写{noted.join('、')}</>}</small></td>
+            <td class="t">{coupon}</td>
+            <td class="n"><a href={`${b.url}#checks`}>{check.ok}/{check.total}</a></td>
+            <td class="t">{speed ?? '暂无'}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table></div>
+    <p class="small">档位数只数常规周期套餐，限时开放的另注。付款周期的种数和“最长”只算价目表列了金额的周期{notedRows.length > 0 && `；小字“另写”的两年付、三年付是资料提到、但没有列金额的，共 ${notedRows.length} 家（${notedRows.map((r) => r.b.name).join('、')}）`}。优惠码范围按常规档算；可核对是资料七项里能核对几项，每项怎么判定见<a href="/method/#checks">{page('/method/').h1}</a>。最近测速是资料里最新一条记录的日期，谁测的、测了什么见<a href="/samples/">{page('/samples/').nav}</a>。</p>
+    <Disclosure short hasLinks={false} />
+
+    <section id="annual-packs">
+      <h2>年付小包汇总</h2>
+      <p class="sub">只能按年付款、每月流量较小的套餐，共 {annualPacks.length} 档，按年付价从低到高，同价的流量多的在前。怎么挑见<a href="/reading/annual-under-100/">{page('/reading/annual-under-100/').h1}</a>。</p>
+      <div class="tbl"><table>
+        <caption>{annualPacks.length} 档年付小包</caption>
+        <thead><tr><th>品牌</th><th>套餐</th><th class="n">年付</th><th class="n">每月流量</th><th class="n">折合每月</th><th class="n">每 GB</th></tr></thead>
+        <tbody>{annualPacks.map((a: any) => <tr><th><a href={a.url}>{a.brand}</a></th><td class="t">{a.name}{(a.qualifier || a.nameNote) && <small>（{a.qualifier || a.nameNote}）</small>}</td><td class="n">{yuan(a.yearPrice)}</td><td class="n">{a.gb} GB</td><td class="n">{yuan(a.perMonth)}</td><td class="n">{a.perGb} 元</td></tr>)}</tbody>
+      </table></div>
+    </section>
+
+    <section id="other" class="prose">
+      <h2>不限时流量包与定制线路</h2>
+      <p>不限时流量包共 {stats.unlimitedCount} 档，分布在 {new Set(unlimitedPacks.map((u) => u.slug)).size} 家品牌，每 GB 从 {unlimitedPacks[0].perGb} 元到 {unlimitedPacks[unlimitedPacks.length - 1].perGb} 元，单价最低的是{cheapestPacks.map((u: any) => `${u.brand}的 ${u.gb} GB 包（${yuan(u.price)}）`).join('、')}。完整对照和适用情况见<a href="/reading/no-expiry-packs/">{page('/reading/no-expiry-packs/').h1}</a>。</p>
+      <p>独享与定制线路共 {stats.dedicatedCount} 档，来自 {new Set(dedicated.map((d) => d.slug)).size} 家：{dedicated.map((d) => `${d.brand}（${yuan(d.monthPrice)}/月）`).join('、')}。这类方案的流量、带宽和地区以客服报价为准。</p>
+      <p>接下来可以<a href="/compare/">任选两家并排比较</a>，或者用<a href="/calculator/">费用计算器</a>算自己的使用月数。</p>
+    </section>
+  </div>
+  <script>
+    const q = document.getElementById('q') as HTMLInputElement;
+    const rows = [...document.querySelectorAll<HTMLTableRowElement>('#brand-table tbody tr')];
+    q.addEventListener('input', () => {
+      const k = q.value.trim().toLowerCase();
+      let n = 0;
+      rows.forEach((r) => { const hit = !k || (r.dataset.k || '').includes(k); r.hidden = !hit; if (hit) n++; });
+      document.getElementById('q-count')!.textContent = n ? `共 ${n} 家。` : '没有找到，换个名字试试。';
+    });
+  </script>
+</Base>

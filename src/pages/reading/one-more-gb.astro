@@ -1,0 +1,58 @@
+---
+// 这一页独有的表：相邻两档之间升一档，每多 1 GB 多少钱；以及多用掉多少 GB，摊下来才不高于低档位自己的每 GB 价格。
+import Article from '../../layouts/Article.astro';
+import { yuan, round2 } from '../../lib/data.mjs';
+import { packRows } from '../../lib/analysis.mjs';
+import { N, upgrade } from '../../lib/articleview.mjs';
+
+const { rows } = upgrade;
+const nm = (list: any[]) => list.map((x) => x.name ?? x.brand).join('、');
+const step = (r: any) => `${r.brand}从${r.lower}升到${r.upper}`;
+const notOk = upgrade.notOk;
+const closeCall = upgrade.closeCall;
+// 算例：微风网络 乘风 → 破风，以及用不限时包垫着的走法
+const ex = rows.find((r: any) => r.slug === 'weifeng' && r.lower.startsWith('乘风'))!;
+const pack = packRows.filter((p) => p.slug === 'weifeng').sort((a, b) => a.price - b.price)[0];
+const over = 10; // 每月超出 10 GB
+const packMonths = Math.floor(pack.gb / over);
+const packYear = round2((pack.price * 12) / packMonths);
+const faq = [
+  { q: '机场流量超了怎么办，有没有比升档更省的办法？', a: `看品牌提供哪一种：按月付价买一次重置包、当月复购一份同档套餐、另买一份不限时流量包垫着。三种的花费在<a href="/reading/overage-vs-upgrade/">临时超额与全年升档的成本比较</a>里逐项算过。` },
+  { q: '升档以后用不完，能降回来吗？', a: '资料未写中途降档的规则。月付的，到期后改买低一档就行。季付、年付的，中途能不能降、怎么折算，要问客服。用量没定下来之前，不要用长周期锁定高档位。' },
+  { q: '未用完的流量会留到下个月吗？', a: `${N} 家里有 ${upgrade.noCarry.length} 家的资料写明未用完的流量不结转到下月，其余 ${N - upgrade.noCarry.length} 家资料未写是否结转。按不结转来算：升档多出来的流量，当月用不掉就作废。` },
+];
+---
+<Article path="/reading/one-more-gb/" art="bamboo" artAlt="溪边翠竹与竹枝上的小鸟" faq={faq}
+  lede={`机场流量不够用、每月只差一点的人，面对的是同一道题：多付一笔钱升到上一档，多出来的流量用不用得上。把 ${N} 家机场相邻两档的差价拆开，共 ${rows.length} 组，每多 1 GB 的成本从 ${upgrade.perGb.min} 元到 ${upgrade.perGb.max} 元。`}
+  related={['/reading/overage-vs-upgrade/', '/reading/same-price-traffic/', '/reading/no-expiry-packs/', '/calculator/']}>
+
+  <h2>先算清“升一档”买到的是什么</h2>
+  <p>升档的价格不是高一档的月付价，而是两档之间的差价。差价除以多出来的流量，就是每多 1 GB 的成本。{rows.length} 组里有 {upgrade.cheaperThanBase} 组，这个数低于低档位自己的每 GB 价格，所以升档看上去是划算的。问题在多出来的流量用不用得掉。</p>
+  <p>以{ex.brand}为例：{ex.lower}每月 {ex.lowerGb} GB、月付 {yuan(ex.lowerPrice)}，{ex.upper}每月 {ex.upperGb} GB、月付 {yuan(ex.upperPrice)}。升一档每月多付 {yuan(ex.dPrice)}，多得 {ex.dGb} GB，每多 1 GB 是 {ex.perGb} 元，{ex.lower}自己是每 GB {ex.lowerPerGb} 元。每月实际只多用 {over} GB 的话，这 {yuan(ex.dPrice)} 买到的有效流量只有 {over} GB，摊下来每 GB {round2(ex.dPrice / over)} 元。要多用到 {ex.evenGb} GB，摊下来才不高于{ex.lower}自己的价格。</p>
+
+  <h2>机场升档成本：{rows.length} 组相邻档位逐组算</h2>
+  <p class="sub">按“每多 1 GB 的成本”从低到高排列；相同的，每月多付少的在前，再按品牌名。只统计常规周期套餐的月付价，线路不同的特殊档位不算在内。“多用多少才抵平”是每月多付的钱除以低档位每 GB 的价格，用原价直接算，不足 1 GB 的进成 1 GB。</p>
+  <div class="tbl tall"><table>
+    <thead><tr><th>品牌</th><th>从 → 到</th><th class="n">流量</th><th class="n">每月多付</th><th class="n">每多 1 GB</th><th class="n">低档每 GB</th><th class="n">多用多少才抵平</th></tr></thead>
+    <tbody>{rows.map((r: any) => <tr><th><a href={r.url}>{r.brand}</a></th><td class="t">{r.lower} → {r.upper}</td><td class="n">{r.lowerGb} → {r.upperGb} GB</td><td class="n">{yuan(r.dPrice)}</td><td class="n">{r.perGb} 元</td><td class="n">{r.lowerPerGb} 元</td><td class="n">{r.evenOk ? `${r.evenGb} GB（${r.evenPct}%）` : '用满也抵不平'}</td></tr>)}</tbody>
+  </table></div>
+  <p>每多 1 GB 成本最低的是{upgrade.cheapest.map(step).join('、')}，{upgrade.perGb.min} 元；最高的是{upgrade.priciest.map(step).join('、')}，{upgrade.perGb.max} 元。</p>
+  <p>最后一列括号里是抵平用量占多出流量的比例。{notOk.length > 0 && `有 ${notOk.length} 组写着“用满也抵不平”：升档多出来的每 1 GB，比低一档自己的每 GB 价格还高，升档买到的只是更多的流量。`}{closeCall.length > 0 && `其中${closeCall.map(step).join('、')}这 ${closeCall.length} 组，表里两列单价四舍五入到 0.001 元后是同一个数，没舍入之前升档那一侧略高，所以也归在抵不平里。`}</p>
+
+  <h2>三种情况，三种做法</h2>
+  <h3>每月都超，而且超过了抵平用量</h3>
+  <p>直接升档。这时升档多付的钱，摊到实际多用的流量上，不高于原来那一档的每 GB 价格。</p>
+  <h3>每月都超，但只超一点</h3>
+  <p>继续用{ex.brand}的例子：每月稳定超出 {over} GB，升档一年多付 {yuan(ex.dPrice * 12)}。{ex.brand}另有 {pack.gb} GB 的不限时流量包，{yuan(pack.price)}。按每月垫 {over} GB 算，一个包能用 {packMonths} 个月，折合一年 {yuan(packYear)}，比升档少 {yuan(round2(ex.dPrice * 12 - packYear))}。</p>
+  <p class="note warn">这个做法有前提：不限时流量包能不能和周期套餐同时生效、先扣哪一份流量。{upgrade.overlay.length ? `${N} 家的资料里只有${nm(upgrade.overlay)}写明支持叠加流量包，其余都没有写` : `${N} 家的资料都没有写明能不能叠加`}。下单前向客服问清楚，问不清楚就不要用这个办法。</p>
+  <h3>偶尔超，一年两三次</h3>
+  <p>不升档。超的那个月按品牌提供的方式补。一年里补流量的总花费低于升档的全年差价，就不必为几个月的高峰付全年的钱。几次以内不必升，见<a href="/reading/overage-vs-upgrade/">临时超额与全年升档的成本比较</a>。</p>
+
+  <h2>自己判断的四步</h2>
+  <ol>
+    <li>在客户端或用户中心看最近三个月的实际用量，取最高的一个月，不取平均。</li>
+    <li>算出每月超出多少 GB，和上表“多用多少才抵平”一列对照。</li>
+    <li>超过抵平用量就升档；不到，问客服有没有重置包或可叠加的流量包，以及价格。</li>
+    <li>用量还在变的时候保持月付，稳定两三个月再考虑长周期。月付和年付的差别用<a href="/calculator/">费用计算器</a>算。</li>
+  </ol>
+</Article>

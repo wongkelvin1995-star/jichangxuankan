@@ -1,0 +1,108 @@
+---
+import Article from '../layouts/Article.astro';
+import { yuan, featured, refundGroups, verifyRangeText } from '../lib/data.mjs';
+import { N, names, outlookRows, outlookStats, prepayRows, prepayStats, yearTiers, breakEvenSpread, longTermValid } from '../lib/topicview.mjs';
+import { page } from '../lib/registry.mjs';
+
+// 链到别的页面时，链接文字取那一页现在的 H1，不写死旧标题
+const h = (path: string) => page(path).h1;
+const rows = outlookRows;
+const S = outlookStats;
+const P = prepayStats;
+const TIER_N = 4;
+const tiers = yearTiers(TIER_N);
+const be = breakEvenSpread(8, 11);
+const tierText = (x: any) => `${x.brand}${x.plan}（${yuan(x.price)}，每月 ${x.gb} GB）`;
+const rowText = (list: any[], f: (r: any) => number) => list.map((r) => `${r.brand}${r.plan}（${yuan(f(r))}）`).join('、');
+// 今年才成立的品牌里，价目表列了年付或更长周期的有几家
+const newWithYear = P.newThisYear.filter((r) => r.longest.months >= 12);
+const featuredIsNew = P.newThisYear.some((r) => r.slug === featured.slug);
+// 成立时间写到月份的品牌里，资料提到的最长周期（没有列金额的两年付、三年付也算）比已运营时间还长的
+const allLonger = P.longerThanAge.length === P.withMonth.length;
+const ageText = (r: any) => `${r.brand}（运营 ${r.founded.months} 个月，价目表列到${r.longest.label}${r.longest.noted.length > 0 ? `，资料另写${r.longest.noted.join('、')}但未列金额` : ''}）`;
+// 长周期折扣的有效期：只有资料写了「长期有效」的才算写明，其余一律是资料未写
+const validText = longTermValid.length > 0
+  ? `资料写明长周期折扣“长期有效”的有 ${longTermValid.length} 家（${names(longTermValid)}），其余 ${N - longTermValid.length} 家没有写折扣的有效期，以结算页为准。`
+  : `${N} 家的资料都没有写长周期折扣的有效期，以结算页为准。`;
+// ItemList 与页面上第一张表一致：同一批品牌、同一顺序、同一链接文字
+const itemList = { name: `2027 机场推荐：${N} 家入门档首年与次年支出`, items: rows.map((r) => ({ name: r.brand, path: r.url })) };
+const faq = [
+  { q: '2027 年机场推荐和首页的推荐排行是什么关系？', a: `品牌和先后都一样，用的是首页的<a href="/#rank">2026–2027 机场推荐排行榜</a>，逐家的推荐理由和要留意的地方写在那里。这一页不重排名次，只回答另一个问题：同一批 ${N} 家，按全年算要付多少，最长能预付多久。2026 年留下的记录见<a href="/2026/">${h('/2026/')}</a>。` },
+  { q: '优惠码到 2028 年续费时还能用吗？', a: `${S.newOnly.length} 家的优惠码写明只限新用户或首单，续费时用不了${S.onceOnly.length > 0 ? `；${names(S.onceOnly.map((r) => ({ name: r.brand })))}写明一次性使用` : ''}；其余 ${S.unknownReuse.length} 家的资料没有写能不能重复使用。上面的表一律按原价算次年。逐家的差额和限制见<a href="/reading/renewal-vs-first-order/">${h('/reading/renewal-vs-first-order/')}</a>。` },
+  { q: '年底是不是买年付的好时机？', a: `资料里有品牌提到节日活动可再打折，但没有给出具体力度和时间，本站无法据此建议等待或抢购。${validText}` },
+];
+---
+<Article path="/2027/" art="pine" artAlt="云海之上的青绿山崖、古松与初升的红日" faq={faq} itemList={itemList}
+  lede={`这份 2027 机场推荐按全年算账。${N} 家机场的入门档，首年用优惠码实付从 ${yuan(S.firstMin)} 到 ${yuan(S.firstMax)}，次年按原价。品牌先后沿用本站的推荐顺序，这一页多算两件事：两年一共付多少，以及品牌成立了多久、最长能预付多久。`}
+  related={['/reading/renewal-vs-first-order/', '/reading/annual-stop-early/', '/reading/annual-under-100/', '/calculator/']}>
+
+  <h2>2027 机场推荐对照表：{N} 家入门档首年与次年各付多少</h2>
+  <p class="sub">每家取最低月付的一档。首年按年付、首单用优惠码算；入门档没有年付价的按逐月付、首月用码算。次年按同一种付法的原价。品牌先后是<a href="/#rank">2026–2027 机场推荐排行榜</a>的顺序，逐家理由在那里。</p>
+  <div class="tbl pin"><table>
+    <thead><tr><th>品牌</th><th>入门档</th><th class="n">首年用码</th><th class="n">次年原价</th><th class="n">两年合计</th><th class="n">可核对项</th></tr></thead>
+    <tbody>
+      {rows.map((r) => (
+        <tr>
+          <th><a href={r.url}>{r.brand}</a></th><td class="t">{r.plan}<small><br />每月 {r.gb} GB</small></td>
+          <td class="n">{yuan(r.first)}{r.way === 'monthly' ? <small><br />逐月付</small> : !r.couponUsed && <small><br />码不适用</small>}</td>
+          <td class="n">{yuan(r.second)}</td><td class="n">{yuan(r.twoYears)}</td>
+          <td class="n">{r.score.ok} / {r.score.total}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table></div>
+  <p>首年实付最低的是{rowText(S.lowestFirst, (r) => r.first)}，两年合计最低的是{rowText(S.lowestTwoYears, (r) => r.twoYears)}。首年和次年相差最多的是{rowText(S.maxGap, (r) => r.gap)}。这个差额就是优惠码在首单上减掉的金额，所以原价和折扣两样都要看。{S.monthlyOnly.length > 0 && `${names(S.monthlyOnly.map((r) => ({ name: r.brand })))}的入门档没有年付价，表里按逐月付算。`}{S.noCoupon.length > 0 && `${names(S.noCoupon.map((r) => ({ name: r.brand })))}的优惠码用不到入门档的年付上，首年就是原价。`}同一组首年、次年的数，按第二年多付金额排的版本见<a href="/reading/renewal-vs-first-order/">{h('/reading/renewal-vs-first-order/')}</a>。</p>
+  <p>“可核对项”是资料里能逐条核对的事实有几项，一共 {rows[0].score.total} 项，不代表服务好坏，判定标准见<a href="/method/#checks">七个可核对项</a>。年付比逐月付省多少、用满几个月才省，逐档数字在<a href="/reading/annual-stop-early/">{h('/reading/annual-stop-early/')}</a>。</p>
+
+  <h2>机场推荐 2027 年要多看一项：成立多久，最长能预付多久</h2>
+  <p class="sub">成立时间来自品牌资料，本站没有另行查证。“已运营”算到 {P.statsMonth}，只对资料把成立时间写到月份的品牌计算。最后一列是价目表列了金额的最长付款周期；资料另外提到两年付、三年付但没有列金额的，在同一格注明，能不能下单、多少钱以品牌结算页为准。</p>
+  <div class="tbl pin"><table>
+    <thead><tr><th>品牌</th><th>成立时间</th><th class="n">已运营</th><th>列了金额的最长周期</th></tr></thead>
+    <tbody>
+      {prepayRows.map((r) => (
+        <tr>
+          <th><a href={r.url}>{r.brand}</a></th><td class="t">{r.founded.text}</td>
+          <td class="n">{r.founded.months != null ? `${r.founded.months} 个月` : '只写了年份'}</td>
+          <td class="t"><span class="nw">{r.longest.label}<small>（{r.longest.months} 个月）</small></span>{r.longest.noted.length > 0 && <small><br />资料另写{r.longest.noted.join('、')}，未列金额</small>}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table></div>
+  <p>{P.newThisYear.length} 家成立于 {P.statsMonth.slice(0, 4)} 年（{names(P.newThisYear.map((r) => ({ name: r.brand })))}），到 {P.statsMonth} 运营都不满 12 个月，{newWithYear.length === P.newThisYear.length ? '价目表却都' : `其中 ${newWithYear.length} 家的价目表`}列了年付或更长的周期。</p>
+  {P.longerThanAge.length > 0 && <p>成立时间写到月份的 {P.withMonth.length} 家{allLonger ? '，' : `里有 ${P.longerThanAge.length} 家，`}资料提到的最长付款周期{allLonger && '都'}比已经运营的时间还长：{P.longerThanAge.map(ageText).join('、')}。这一句按资料提到的最长周期算，没有列金额的两年付、三年付也算在内。</p>}
+  <p>资料写了两年付或三年付的有 {P.mentionedLong.length} 家，其中价目表列出金额的 {P.beyondYear.length} 家：{names(P.beyondYear.map((r) => ({ name: r.brand })))}。{P.notedOnly.length > 0 && `另外 ${P.notedOnly.length} 家（${names(P.notedOnly.map((r) => ({ name: r.brand })))}）只在长周期说明里提到，没有列金额，原文见各自的品牌页。`}</p>
+  <p>对 {P.statsMonth.slice(0, 4)} 年才成立的品牌，本站的建议是同一句：第一次买先月付或季付，不建议直接年付及以上。{featuredIsNew && `本期主推的${featured.name}（${featured.founded}成立）也按这一条。`}</p>
+
+  <h2>按全年预算分三档看</h2>
+  <p class="sub">不是推荐顺序。第一档取自 {tiers[0].total} 档年付价 100 元以内的小包；后两档取自各家全部有年付价的常规档，不只是入门档，限时档不算。</p>
+  {tiers.map((t) => t.list.length > 0 && (
+    <>
+      <h3>{t.h}：{t.d}</h3>
+      <p>{t.list.map(tierText).join('、')}。<small>这个价位共 {t.total} 档，{t.basis}取前 {TIER_N} 档，和第 {TIER_N} 档并列的一并列出。{t.sameGbMore > 0 && `另有 ${t.sameGbMore} 档同为每月 ${t.lastGb} GB，年付原价更高。`}</small></p>
+    </>
+  ))}
+  <p>年付小包的全部档位和线路标注见<a href="/reading/annual-under-100/">{h('/reading/annual-under-100/')}</a>；想按月付、随时能停，看<a href="/reading/monthly-around-20/">便宜机场推荐</a>。全年预算再往上，先回答“每月要多少流量”，再到<a href="/#filter">首页筛选表</a>里把付款周期选成年付来查。</p>
+
+  <h2>哪些情况适合在 2027 年直接年付</h2>
+  <ul>
+    <li>已经用这个品牌满两三个月，晚上常用时段没有问题。</li>
+    <li>每月用量稳定，知道自己需要哪一档。</li>
+    <li>确定 2027 年大部分时间都会用。{be.total} 档有年付价的套餐里，{be.within} 档的保本月数在 8 到 11 个月之间，用不满就不省。</li>
+    <li>品牌的退款说法你能接受。{N} 家里资料写明支持退款的有 {refundGroups.yes.length} 家（{names(refundGroups.yes)}），写明不退款的有 {refundGroups.no.length} 家（{names(refundGroups.no)}），其余 {refundGroups.ask.length} 家要先问客服。</li>
+  </ul>
+  <p>不适合的情况：第一次用这家；用量还在变；品牌成立不满一年。</p>
+
+  <h2>年付前逐项核对</h2>
+  <ol>
+    <li>年付价和月付价各是多少，算出保本月数。可以直接用<a href="/calculator/">费用计算器</a>。</li>
+    <li>有没有半年付。连续两次半年付的总价有时不比年付贵，实例见<a href="/reading/annual-stop-early/">{h('/reading/annual-stop-early/')}</a>。</li>
+    <li>优惠码能不能用在年付上。有的码只限月付到半年付，有的只对最便宜一档有效，逐家范围见<a href="/reading/coupon-fine-print/">{h('/reading/coupon-fine-print/')}</a>。</li>
+    <li>第二年续费按什么价。写明新用户专享的优惠码，2028 年续费时用不了。</li>
+    <li>中途升档怎么补差价，问客服并保留回答。</li>
+    <li>退款条件，尤其是已用流量和天数的限制。</li>
+    <li>流量是自然月重置还是按购买日，避免月底买了第二天就重置。</li>
+  </ol>
+
+  <h2>这一页的数字什么时候会变</h2>
+  <p>表里的金额来自各品牌资料，{verifyRangeText}。进入 2027 年后品牌调价或改套餐，本页会随资料更新重新计算，并在<a href="/#changes">首页的更新记录</a>里登记。下单时以品牌结算页为准。</p>
+</Article>

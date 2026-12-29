@@ -1,0 +1,59 @@
+---
+import Article from '../../layouts/Article.astro';
+import { yuan, bySlug, round3 } from '../../lib/data.mjs';
+import { N, countText, protoSeen, protoGroups, deviceGroups, subNeedSupport, officialDownload, vpnStats } from '../../lib/topicview.mjs';
+
+const eg = bySlug.weifeng;
+const ex = eg.plans.cycle.filter((p: any) => !p.limited && p.prices.month);
+const hours = (gb: number, perHour: number) => Math.round(gb / perHour);
+const usage = [
+  { what: '网页、聊天、邮件', per: '每小时约 0.1 GB', gb: 0.1 },
+  { what: '720p 视频', per: '每小时约 1 GB', gb: 1 },
+  { what: '1080p 视频', per: '每小时约 2.5 GB', gb: 2.5 },
+  { what: '4K 视频', per: '每小时约 7 GB', gb: 7 },
+];
+// 轻度使用的估算：每天 6 小时网页和聊天
+const lightMonth = Math.round(usage[0].gb * 6 * 30);
+const hdPerDay = Math.round((hours(ex[0].gb, 2.5) / 30) * 10) / 10;
+const faq = [
+  { q: '机场是什么意思，为什么叫机场？', a: '机场指按流量出售代理节点的服务。早期流行的代理工具图标是一架纸飞机，提供节点的服务就被叫成了“机场”，节点列表像航班，订阅像机票。这是中文用户圈子里的俗称，不是正式的产品名。' },
+  { q: '机场和 VPN 哪个好？', a: `没有通用的答案，看用途。想让全部流量走一条隧道、不想管流量，是 VPN 的用法；想按流量付费、国内外自动分流、在几个地区的节点之间切换，是机场的用法。按情况怎么选，见<a href="/vpn/">VPN 推荐</a>里的用途表。本站只收录机场，没有测试过任何一款商业 VPN，不比较两类产品的速度。` },
+  { q: '机场安全吗，会不会看到我的数据？', a: '任何代理或 VPN 服务商在技术上都能看到你连接了哪些网站的地址，但看不到 HTTPS 加密的内容。这一点两类产品相同。重要账号只在 HTTPS 网站登录，并开启两步验证。' },
+];
+---
+<Article path="/vpn/compare/" art="bamboo" artAlt="溪边翠竹与竹枝上的小鸟" faq={faq}
+  lede={`VPN 和机场的区别可以拆成八项：工作方式、协议、计费、设备数、节点选择、客户端、分流、购买渠道。机场一栏用的是本站 ${N} 家机场资料里写明的内容，VPN 一栏是这类产品的常见做法，本站没有收录具体的 VPN 服务商。`}
+  related={['/vpn/', '/vpn/devices/', '/clients/', '/clash/']}>
+
+  <h2>VPN 和机场的区别：逐项对照</h2>
+  <div class="tbl wrapth"><table>
+    <thead><tr><th>项目</th><th>传统 VPN</th><th>机场（{N} 家资料）</th></tr></thead>
+    <tbody>
+      <tr><th>工作方式</th><td class="w">在设备和服务器之间建一条加密隧道，设备的全部流量默认都走它</td><td class="w">提供一批代理节点，由客户端按规则决定哪些请求走代理、哪些直连</td></tr>
+      <tr><th>协议</th><td class="w">WireGuard、OpenVPN、IKEv2</td><td class="w">资料里出现过 {protoSeen.length} 种：{protoSeen.join('、')}。{protoGroups.vless.length} 家标了 VLESS，{protoGroups.ssOnly.length} 家只标 Shadowsocks</td></tr>
+      <tr><th>计费</th><td class="w">按时间收费，多不计流量</td><td class="w">按每月流量分档。入门档每月 {vpnStats.entryGbMin} 到 {vpnStats.entryGbMax} GB，最大一档 {vpnStats.maxGbLow} 到 {vpnStats.maxGbHigh} GB</td></tr>
+      <tr><th>设备数</th><td class="w">套餐里写同时在线的设备数上限</td><td class="w">{countText(deviceGroups.unlimited.length)}在资料里写了不限设备，所有设备共用一份流量{deviceGroups.limited.length > 0 && `；其中 ${deviceGroups.limited.length} 家的一次性流量包另有台数限制`}</td></tr>
+      <tr><th>节点选择</th><td class="w">按国家或城市选，应用里一个列表</td><td class="w">按节点选，每个节点有名称，可以逐个测延迟</td></tr>
+      <tr><th>客户端</th><td class="w">服务商自己的应用</td><td class="w">{countText(officialDownload.length)}写了客户端从官网下载；也可以用 Clash、Shadowrocket 等第三方客户端加订阅链接，{countText(subNeedSupport.length)}写了订阅要先联系客服，逐家写法见<a href="/clash/airports/">Clash 机场推荐</a></td></tr>
+      <tr><th>分流</th><td class="w">默认全部流量一起走，有的提供按应用分流</td><td class="w">按域名和 IP 规则分流是客户端的基本功能</td></tr>
+      <tr><th>购买渠道</th><td class="w">官网、应用商店</td><td class="w">各品牌官网</td></tr>
+    </tbody>
+  </table></div>
+  <p>看完对照，想知道自己属于哪一种用法，回到<a href="/vpn/">VPN 推荐</a>里的用途表。</p>
+
+  <h2>按流量计费意味着什么</h2>
+  <p>这是两者差别最大的地方。VPN 用户不用想流量，机场用户必须想。下面拿{eg.name}的 {ex.length} 档常规套餐举例，只是为了把 GB 换算成小时，不是推荐这一家：</p>
+  <div class="tbl"><table>
+    <thead><tr><th>套餐</th><th class="n">月付</th><th class="n">每月流量</th><th class="n">每 GB</th>{usage.slice(1).map((u) => <th class="n">可看{u.what}</th>)}</tr></thead>
+    <tbody>{ex.map((p: any) => <tr><th>{p.name}</th><td class="n">{yuan(p.prices.month)}</td><td class="n">{p.gb} GB</td><td class="n">{round3(p.prices.month / p.gb)} 元</td>{usage.slice(1).map((u) => <td class="n">约 {hours(p.gb, u.gb)} 小时</td>)}</tr>)}</tbody>
+  </table></div>
+  <p class="small">估算口径：{usage.map((u) => `${u.what}${u.per}`).join('，')}。实际消耗随平台和码率变化。</p>
+  <p>{ex[0].gb} GB 看 1080p 视频大约 {hours(ex[0].gb, 2.5)} 小时，平均每天 {hdPerDay} 小时。只做网页和聊天，按每天 6 小时算一个月约 {lightMonth} GB。所以用量不大的人按量买更省；全家每天看 4K，就要选大流量档，或者改用不计流量的 VPN。</p>
+
+  <h2>不限设备和限设备</h2>
+  <p>VPN 的套餐写的是同时在线的设备数上限。机场相反：{countText(deviceGroups.unlimited.length)}在资料里写了不限设备，但所有设备共用一份流量，设备越多流量消耗越快。各家写的范围不完全一样，逐家原文和按人数怎么估算，见<a href="/vpn/devices/">多设备同时使用怎么选套餐</a>。</p>
+
+  <h2>分流：机场用户最常用到的功能</h2>
+  <p>分流的意思是按目的地决定走哪条路。典型设置是国内网站直连、境外网站走代理。好处有两个：国内网站速度不受影响；国内流量不计入套餐。</p>
+  <p>传统 VPN 默认全部流量一起走，开着的时候访问国内网站也要绕一圈。机场这边，分流规则由客户端和订阅配置决定；{N} 家的资料没有逐家写官方客户端内置了哪些规则，用第三方客户端可以自己改，见 <a href="/clash/">Clash 的规则说明</a>。</p>
+</Article>

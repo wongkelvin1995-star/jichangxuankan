@@ -1,0 +1,70 @@
+---
+// 一家品牌的全部测速记录。每条记录只留来源和口径，读数放在表里；
+// 「这类测速能说明什么、不能说明什么」只在 /samples/ 各口径的小节写一次，这里用链接指过去。
+import { speedDateInfo } from '../lib/data.mjs';
+import { noSpeedNote } from '../lib/brandview.mjs';
+interface Props { b: any; level?: 'h3' | 'h4' }
+const { b, level = 'h3' } = Astro.props;
+const H = level;
+const mbps = (n: number) => n.toLocaleString('en-US');
+const ms = (n: number | null) => (n == null ? '—' : n + ' ms');
+const dateOf = (s: any) => speedDateInfo(s)?.text ?? '资料未写日期';
+---
+{b.speed.length === 0 && <p class="note warn">{noSpeedNote(b)}</p>}
+{b.speed.map((s: any) => (
+  <div class="speedrec">
+    {s.type === 'brand-miaoko' && (
+      <>
+        <H>品牌方批量测速 · {s.time}</H>
+        <div class="tbl"><table>
+          <caption>{s.tool}；{s.line}；{s.nodes} 个节点。品牌方提供，本站未复测</caption>
+          <thead><tr><th>地区</th><th class="n">节点数</th><th class="n">平均速度中位数</th><th class="n">约合</th><th class="n">TLS 延迟中位数</th></tr></thead>
+          <tbody>
+            {s.regions.map((r: any) => <tr><th>{r.region}</th><td class="n">{r.nodes}</td><td class="n">{r.medianMBs} MB/s</td><td class="n">{mbps(r.medianMbps)} Mbps</td><td class="n">{r.tlsMs} ms</td></tr>)}
+          </tbody>
+        </table></div>
+        {s.anomalies && <p><strong>异常节点：</strong>{s.anomalies}。</p>}
+        <p class="small"><a href="/samples/#g1">品牌方批量测速的读法和局限</a></p>
+      </>
+    )}
+    {s.type === 'client-latency' && (
+      <>
+        <H>客户端节点延迟截图 · {s.band}</H>
+        <div class="tbl"><table>
+          <caption>{dateOf(s)}，北京时间 {s.band}，测试地点中国（未注明省市与运营商）。只有延迟，没有带宽</caption>
+          <thead><tr><th>地区</th><th class="n">节点</th><th class="n">响应</th><th class="n">超时</th><th class="n">平均</th><th class="n">最低</th><th class="n">最高</th></tr></thead>
+          <tbody>
+            {s.regions.map((r: any) => <tr><th>{r.region}</th><td class="n">{r.nodes}</td><td class="n">{r.responded}</td><td class="n">{r.timeouts}</td><td class="n">{ms(r.avgMs)}</td><td class="n">{ms(r.minMs)}</td><td class="n">{ms(r.maxMs)}</td></tr>)}
+            <tr class="hl"><th>合计</th><td class="n">{s.nodes}</td><td class="n">{s.responded}</td><td class="n">{s.timeouts}</td><td class="n">{ms(s.avgMs)}</td><td class="n">{ms(s.minMs)}</td><td class="n">{ms(s.maxMs)}</td></tr>
+          </tbody>
+        </table></div>
+        <div class="tbl"><table class="kv"><tbody>
+          <tr><th>响应率</th><td>{s.responseRate}%{s.timeoutNodes && `，超时节点：${s.timeoutNodes}`}</td></tr>
+          {s.source && <tr><th>来源</th><td>{s.source}</td></tr>}
+          {s.scope && <tr><th>范围</th><td>{s.scope}</td></tr>}
+          {s.aux && <tr><th>参照读数</th><td>同一截图里的自动选择 {s.aux.auto} ms、故障转移 {s.aux.fallback} ms、不经过节点的直连 {s.aux.direct} ms，不计入上表</td></tr>}
+        </tbody></table></div>
+        <p class="small"><a href="/samples/#g2">客户端延迟截图的读法和局限</a></p>
+      </>
+    )}
+    {s.type === 'owner-ipcheck' && (
+      <>
+        <H>站长单节点测速 · {s.time}</H>
+        <div class="tbl"><table class="kv">
+          <caption>单个节点、单次读数</caption>
+          <tbody>
+            <tr><th>工具</th><td>{s.tool}</td></tr>
+            <tr><th>测试节点</th><td>{s.node}</td></tr>
+            <tr><th>下载 / 上传</th><td>{s.downMbps} Mbps / {s.upMbps} Mbps</td></tr>
+            <tr><th>延迟 / 抖动</th><td>{s.latencyMs} ms / {s.jitterMs} ms</td></tr>
+            {s.loadedDownMs != null && <tr><th>满载延迟</th><td>下载时 {s.loadedDownMs} ms，上传时 {s.loadedUpMs} ms</td></tr>}
+            {s.quality && <tr><th>工具给出的评估</th><td>{s.quality}</td></tr>}
+            {s.youtube && <tr><th>YouTube</th><td>{s.youtube}{/缓冲/.test(s.youtube) && '。资料没有说明「缓冲」一项指的是等待时间还是已缓冲的时长，这里照录读数，不作解读'}</td></tr>}
+            {s.connectivity && <tr><th>连通性</th><td>{s.connectivity}</td></tr>}
+          </tbody>
+        </table></div>
+        <p class="small"><a href="/samples/#g3">站长单节点测速的读法和局限</a></p>
+      </>
+    )}
+  </div>
+))}

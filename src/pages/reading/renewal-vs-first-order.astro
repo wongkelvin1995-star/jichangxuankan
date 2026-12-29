@@ -1,0 +1,70 @@
+---
+// 这一页独有的表：入门档年付第一年（首单用码）与第二年（原价）的差额，按差额从多到少排，并换算成「相当于几个月月付」。
+// 只限新用户的名单和限制原文在 /reading/coupon-fine-print/；两年合计逐家列在 /2027/。
+import Article from '../../layouts/Article.astro';
+import { yuan, brands } from '../../lib/data.mjs';
+import { N, renewal } from '../../lib/articleview.mjs';
+
+const { rows } = renewal;
+const nm = (list: any[]) => list.map((x) => x.name ?? x.brand).join('、');
+const withGap = rows.filter((r: any) => r.gap > 0);
+const minGap = withGap.filter((r: any) => r.gap === withGap[withGap.length - 1].gap);
+const renewDiscount = brands.flatMap((b) => b.plans.unlimited.filter((u: any) => /续费/.test(u.note || '')).map((u: any) => ({ brand: b.name, name: u.name, note: u.note })));
+const longNotes = brands.filter((b) => b.plans.longNotes.some((n: string) => /长期有效/.test(n)));
+// 找一对实例：甲第一年比乙便宜，第二年反而比乙贵。取两头差距都比较明显的一对
+let flip: any = null;
+for (const a of rows) for (const b of rows) {
+  if (a.yearly < b.yearly && a.year > b.year) {
+    const score = Math.min(b.yearly - a.yearly, a.year - b.year);
+    if (!flip || score > flip.score) flip = { a, b, score };
+  }
+}
+// 优惠码使用限制的三类，口径和 coupon-fine-print 相同：只限新用户或首单、写了别的限制（原文照录）、资料没有写限制
+const otherLimitText = renewal.otherLimit.map((r: any) => `${r.brand}写的是“${r.limit}”`).join('，');
+const faq = [
+  { q: '机场老用户还能用优惠码吗？', a: `${N} 家里有 ${renewal.newOnly.length} 家的码写明只限新用户或首单，老用户续费用不了${otherLimitText ? `；${otherLimitText}` : ''}；其余 ${renewal.unknown.length} 家资料没有写限制，以结算页是否接受为准。逐家的限制原文见<a href="/reading/coupon-fine-print/">机场优惠码的适用范围</a>。` },
+  { q: '续费时换个新账号重新用优惠码行不行？', a: `资料未写各家怎么认定新用户。能算清的只有账：换账号省下的最多是上表“第二年多付”一列，${yuan(withGap[withGap.length - 1].gap)} 到 ${yuan(withGap[0].gap)}；原账号剩下的时长和流量带不过去。本站不建议这样做。` },
+  { q: '续费价格会不会比现在的原价更高？', a: '有可能。套餐改版或涨价后，续费按新价格算还是保留旧价，资料里没有品牌做出承诺。年付到期前一个月去看一下当前价格，有变化就重新比较。' },
+  { q: '有没有老用户也能用的机场续费优惠？', a: `资料里能确认的有两类。一是长周期折扣，资料没有写它区分新老用户${longNotes.length ? `，${nm(longNotes)}还写了“长期有效”` : ''}。二是流量包的续费折扣${renewDiscount.length ? `：${renewDiscount.map((r) => `${r.brand}“${r.name}”写的是${r.note}`).join('，')}` : '，资料里没有写到'}。节日活动价不在资料范围内。` },
+];
+---
+<Article path="/reading/renewal-vs-first-order/" art="pavilion" artAlt="垂柳掩映的湖畔亭子" faq={faq}
+  lede={`${N} 家机场里有 ${renewal.newOnly.length} 家的优惠码写明只限新用户或首单。第一年用码买的年付，到机场续费时要按原价。同一档入门套餐，第二年比第一年最多多付 ${yuan(renewal.maxGap[0].gap)}，相当于 ${renewal.maxGap[0].gapMonths} 个月的月付。`}
+  related={['/reading/first-order-vs-yearly/', '/reading/coupon-fine-print/', '/reading/plan-change-recheck/', '/2027/']}>
+
+  <h2>差价从哪里来</h2>
+  <p>资料里的折扣有两层。一层是长周期折扣：季付、半年付、年付折合到每月比月付低，资料没有写它区分新老用户。另一层是优惠码：{renewal.newOnly.length} 家写明只限新用户或首单{otherLimitText && `；${otherLimitText}`}；其余 {renewal.unknown.length} 家没有写限制。</p>
+  <p>所以“续费变贵了”，其实是第一年便宜了，第二年付的是原价。没有写限制的那 {renewal.unknown.length} 家，续费时码还能不能用，以结算页为准，下表仍按只能用一次计算。</p>
+
+  <h2>机场续费价格：入门档年付的第一年与第二年</h2>
+  <p class="sub">只列入门档有年付价的 {rows.length} 家。第一年按首单用码算，码用不到年付上的按原价。按第二年多付的金额从多到少排列；金额相同的，年付价低的在前，再按品牌名。</p>
+  <div class="tbl"><table>
+    <thead><tr><th>品牌</th><th>入门档</th><th class="n">第一年</th><th class="n">第二年</th><th class="n">第二年多付</th><th class="n">相当于几个月月付</th><th>优惠码限制</th></tr></thead>
+    <tbody>
+      {rows.map((r: any) => (
+        <tr>
+          <th><a href={r.url}>{r.brand}</a></th><td class="t">{r.plan}</td><td class="n">{yuan(r.yearly)}</td><td class="n">{yuan(r.year)}</td>
+          <td class="n">{r.gap > 0 ? yuan(r.gap) : '¥0'}</td>
+          <td class="n">{r.gap > 0 ? `${r.gapMonths} 个月` : '—'}</td>
+          <td class="t">{!r.yearCoupon ? '码用不到这一档的年付上' : r.limitClass === 'newOnly' ? '只限新用户或首单' : r.limitClass === 'other' ? r.limit : '资料未写'}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table></div>
+  <p>多付最多的是{renewal.maxGap.map((r: any) => `${r.brand}${r.plan}`).join('、')}：第一年 {yuan(renewal.maxGap[0].yearly)}，第二年 {yuan(renewal.maxGap[0].year)}。有差额的 {withGap.length} 家里最少的是{minGap.map((r: any) => `${r.brand}${r.plan}`).join('、')}，{yuan(minGap[0].gap)}。换算成月付，第二年多付的钱相当于 {renewal.gapMonths.min} 到 {renewal.gapMonths.max} 个月。</p>
+  {renewal.zeroGap.length > 0 && <p>差额为 0 的是{nm(renewal.zeroGap)}：码用不到这一档的年付上，第一年本来就是原价。</p>}
+  {renewal.noYear.length > 0 && <p>{nm(renewal.noYear)}的入门档没有年付价，不在表里。</p>}
+
+  <h2>机场老用户做两年预算，用哪个数</h2>
+  <p>比较两家的长期成本，用第二年的价格，也就是原价。第一年的折后价只出现一次。</p>
+  {flip && <p>资料里有现成的例子：{flip.a.brand}{flip.a.plan}（每月 {flip.a.gb} GB）第一年 {yuan(flip.a.yearly)}，比{flip.b.brand}{flip.b.plan}（每月 {flip.b.gb} GB）的 {yuan(flip.b.yearly)} 低；到第二年是 {yuan(flip.a.year)} 对 {yuan(flip.b.year)}，反过来了。两档流量不同，这里只说明第一年和第二年的高低可以相反。</p>}
+  <p>两年总支出 = 第一年实付 + 第二年原价。逐家的两年合计列在<a href="/2027/">机场推荐 2027</a>。</p>
+
+  <h2>到期前一个月做的四件事</h2>
+  <ol>
+    <li>看当前价格表和当初买的是否一致，档位名称、流量、价格有没有变。怎么逐项对见<a href="/reading/plan-change-recheck/">套餐变化后怎么复核推荐结论</a>。</li>
+    <li>回看这一年的实际用量，决定续原档、降档还是升档。</li>
+    <li>把同预算下其他品牌现在的价格过一遍，<a href="/#filter">首页筛选表</a>可以直接按预算查。作为新用户换一家，能再用一次首单折扣，也要重新承担试用的风险。</li>
+    <li>决定续费的话，问客服有没有续费活动。{longNotes.length > 0 && `资料里写了长周期折扣“长期有效”的有${nm(longNotes)}。`}</li>
+  </ol>
+</Article>

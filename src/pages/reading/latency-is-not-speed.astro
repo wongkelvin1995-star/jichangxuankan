@@ -1,0 +1,84 @@
+---
+// 这一页独有的表：三条单节点测速里，下载、上传、延迟、抖动和工具评估放在同一行看。
+// 只照录读数和工具给的评估，不替读数找原因；资料没写的写「资料未写」。
+import Article from '../../layouts/Article.astro';
+import { round2 } from '../../lib/data.mjs';
+import { N, latency, peak } from '../../lib/articleview.mjs';
+
+const { ip, shots } = latency;
+const nm = (list: any[]) => list.map((x) => x.name ?? x.b?.name).join('、');
+const yxr = ip.find((x: any) => x.b.slug === 'yinxingren');
+const fv = ip.find((x: any) => x.b.slug === 'flyv');
+const ww = ip.find((x: any) => x.b.slug === 'wavenet');
+const reg = (l: any, name: string) => l?.regions.find((r: any) => r.region === name);
+const day = [...new Set(ip.map((x: any) => x.s.time.slice(0, 10)))];
+const tools = [...new Set(ip.map((x: any) => x.s.tool.replace(/，.*$/, '')))];
+const topDown = ip.filter((x: any) => x.s.downMbps === Math.max(...ip.map((y: any) => y.s.downMbps)));
+const lowLat = ip.filter((x: any) => x.s.latencyMs === Math.min(...ip.map((y: any) => y.s.latencyMs)));
+const timeoutShots = shots.filter((x: any) => x.s.timeouts > 0);
+const timeoutNodes = shots.reduce((n: number, x: any) => n + x.s.timeouts, 0);
+const faq = [
+  { q: '节点延迟多少算好？', a: `没有统一的标准。资料里有 ${shots.length} 份客户端延迟截图，香港、台湾、日本、新加坡各地区的平均延迟在 ${latency.asia.min} 到 ${latency.asia.max} ms 之间，美国在 ${latency.us.min} 到 ${latency.us.max} ms 之间。这是这几份截图里的范围，不是好坏的分界线。` },
+  { q: '客户端里延迟显示超时，节点就不能用了吗？', a: `截图只记了那一次的结果。${shots.length} 份延迟截图里有 ${timeoutShots.length} 份出现超时节点，一共 ${timeoutNodes} 个；这些节点后来能不能用，资料未写。自己遇到时多测几次，连续超时就换节点。` },
+  ...(yxr ? [{ q: '为什么测速很快，看视频还是缓冲？', a: `带宽读数高，推不出看视频流畅。资料里有一条带宽读数高、同一个工具给在线视频的评估只是“${yxr.s.quality.split('｜')[0].replace('在线视频', '')}”的记录：${yxr.b.name}${yxr.s.node.replace(/（.*$/, '')}，下载 ${yxr.s.downMbps} Mbps，延迟 ${yxr.s.latencyMs} ms。工具怎样得出这个评估，资料未写；实际看视频时有没有缓冲，资料也未写。测速量的是到测速服务器的带宽，要知道看视频怎么样，在自己常用的时段试。` }] : []),
+];
+---
+<Article path="/reading/latency-is-not-speed/" art="bamboo" artAlt="溪边翠竹与停在枝上的小鸟" faq={faq}
+  lede={`客户端节点列表里那一串“45 ms、62 ms”，就是机场节点延迟：节点多久给出第一个回应。它和一秒钟能传多少数据是两回事。资料里有 ${ip.length} 条站长提供的单节点测速，同一次测试里同时记了延迟、带宽和抖动，可以把这几个指标分开看。`}
+  related={['/reading/read-speed-chart/', '/reading/evening-peak-evidence/', '/samples/', '/reading/line-types/']}>
+
+  <h2>机场延迟和速度：四个指标各管什么</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>指标</th><th>量的是什么</th><th>影响什么</th></tr></thead>
+    <tbody>
+      <tr><th>延迟</th><td class="w">一次请求来回的时间，单位毫秒</td><td class="w">网页点开的第一下反应、游戏操作、语音通话的迟滞感</td></tr>
+      <tr><th>下载带宽</th><td class="w">每秒能收多少数据，单位 Mbps</td><td class="w">视频清晰度、下载速度</td></tr>
+      <tr><th>上传带宽</th><td class="w">每秒能发多少数据</td><td class="w">视频会议里你的画面、直播、传文件</td></tr>
+      <tr><th>抖动</th><td class="w">延迟的波动幅度</td><td class="w">通话断续、视频会议卡顿</td></tr>
+    </tbody>
+  </table></div>
+  <p>打个比方：延迟是水龙头拧开后多久出水，带宽是水管有多粗，抖动是水流忽大忽小。出水快不代表水管粗。</p>
+
+  <h2>三条测速记录放在一起看</h2>
+  <p>下面 {ip.length} 条是站长提供的单节点测速，{day.length === 1 ? `都测于 ${day[0]}` : `测于 ${day.join('、')}`}，工具是 {tools.join('、')}，每家各测一个节点、各测一次。节点不同、地区不同，所以不比谁快，只看每一条里几个指标之间的关系。按测试时间先后排列。</p>
+  <div class="tbl"><table>
+    <thead><tr><th>品牌 / 节点</th><th class="n">下载</th><th class="n">上传</th><th class="n">延迟</th><th class="n">抖动</th><th>工具给的评估</th></tr></thead>
+    <tbody>{ip.map(({ b, s }: any) => <tr><th><a href={`${b.url}#speed`}>{b.name}</a><small><br />{s.node.replace(/（.*$/, '')}</small></th><td class="n">{s.downMbps} Mbps</td><td class="n">{s.upMbps} Mbps</td><td class="n">{s.latencyMs} ms</td><td class="n">{s.jitterMs} ms</td><td class="w">{s.quality}</td></tr>)}</tbody>
+  </table></div>
+  <p>三条里下载读数最高的是{nm(topDown)}，延迟读数最低的是{nm(lowLat)}。工具怎样从读数得出“良好”“一般”“较差”，资料未写，下面只把读数和评估并排摆出来。</p>
+
+  {yxr && <>
+    <h3>带宽读数高，视频评估是“一般”</h3>
+    <p>{yxr.b.name}这个香港节点下载 {yxr.s.downMbps} Mbps，工具给的评估是：{yxr.s.quality}。同一次测试里延迟 {yxr.s.latencyMs} ms，下载满载时是 {yxr.s.loadedDownMs} ms。{yxr.s.youtube && `同一次测试的 YouTube 记录是：${yxr.s.youtube}。资料未说明“缓冲”一项的含义，这里照录。`}在这一条记录里，带宽读数高，视频评估没有跟着高。</p>
+  </>}
+  {fv && <>
+    <h3>延迟低、带宽高，游戏评估是“一般”</h3>
+    <p>{fv.b.name}的新加坡节点下载 {fv.s.downMbps} Mbps，延迟 {fv.s.latencyMs} ms，抖动 {fv.s.jitterMs} ms。工具给的评估是：{fv.s.quality}。{topDown.includes(fv) && lowLat.includes(fv) ? '三条里下载最高、延迟最低的就是这一条，' : ''}游戏一项仍然不是“良好”。</p>
+  </>}
+  {ww && <>
+    <h3>视频评估“良好”，会议和游戏“较差”</h3>
+    <p>{ww.b.name}的香港节点下载 {ww.s.downMbps} Mbps，上传 {ww.s.upMbps} Mbps，抖动 {ww.s.jitterMs} ms。工具给的评估是：{ww.s.quality}。只看下载一个数，看不到后面两项。</p>
+  </>}
+
+  <h2>客户端延迟和测速工具的延迟不是同一个数</h2>
+  {yxr?.l && <p>{yxr.b.name}同时有两种记录。客户端延迟截图里，香港 {reg(yxr.l, '香港')?.nodes} 个节点的平均延迟是 {reg(yxr.l, '香港')?.avgMs} ms；单节点测速里，{yxr.s.node.replace(/（.*$/, '')}的延迟是 {yxr.s.latencyMs} ms，是前者的 {round2(yxr.s.latencyMs / reg(yxr.l, '香港').avgMs)} 倍。两个数都是照录，两条记录有三处不同：</p>}
+  {yxr?.l && <ul>
+    <li>不是同一次测的。截图的时间是 {yxr.l.time}，单节点测速是 {yxr.s.time}。</li>
+    <li>截图量的是客户端里的节点延迟，取的是一批节点的平均；单节点测速量的是一个节点。</li>
+    <li>单节点测速的延迟是到测速服务器的，这一条的工具写的是“{yxr.s.tool}”。</li>
+  </ul>}
+  {fv?.l && <p>{fv.b.name}也有两种记录：截图里新加坡节点平均 {reg(fv.l, '新加坡')?.avgMs} ms，单节点测速是 {fv.s.latencyMs} ms。两种延迟不能互相换算，也不能拿一家的客户端延迟去和另一家的测速延迟比。</p>}
+
+  <h2>只有延迟截图时能判断什么</h2>
+  <p>{N} 家里有 {latency.latencyOnly.length} 家的测速资料只有客户端延迟截图（{nm(latency.latencyOnly)}）。这类资料能回答两个问题：截图那一刻节点有没有响应，各地区之间延迟的高低。它回答不了视频能看多清楚、下载有多快。</p>
+  <p>所以在本站的<a href="/method/#checks">可核对项</a>里，“有测速资料”和“测速资料包含带宽读数”是分开的两项。</p>
+
+  <h2>机场卡顿原因：按这个顺序排查</h2>
+  <ol>
+    <li><strong>换节点。</strong>先换同地区的另一个节点，再换地区。</li>
+    <li><strong>记下时段。</strong>只在晚上卡的，资料帮不上多少：{peak.g1Peak.length > 0 ? `${peak.g1.length} 份批量测速里有 ${peak.g1Peak.length} 份测在晚上 8 点以后` : `${peak.g1.length} 份批量测速都不是晚上 8 点以后测的`}，{peak.g2Peak.length > 0 ? `${peak.g2.length} 份延迟截图里有 ${peak.g2Peak.length} 份` : `${peak.g2.length} 份延迟截图都不在这个时段`}，见<a href="/reading/evening-peak-evidence/">晚高峰测速能证明什么</a>。</li>
+    <li><strong>分清是哪种卡。</strong>对照上面的表：视频模糊或频繁缓冲，看下载带宽；网页点开要等，看延迟；通话断断续续，看抖动和上传。</li>
+    <li><strong>排除本地。</strong>关掉代理测一次自己的宽带，再换一个 Wi-Fi 或用网线试。</li>
+    <li><strong>自己测一次。</strong>连上节点后用测速网站看下载、上传和抖动三个数。客户端里的延迟只是四个指标里的一个。</li>
+  </ol>
+</Article>

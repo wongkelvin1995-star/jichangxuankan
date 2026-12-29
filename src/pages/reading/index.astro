@@ -1,0 +1,58 @@
+---
+// 选购札记索引。页面上看得见的列表和 ItemList 结构化数据用同一份数组、同一个顺序、同一段链接文字。
+// 条目下面的小字用登记表的 teaser（一句事实），不用 description。
+import Base from '../../layouts/Base.astro';
+import Art from '../../components/Art.astro';
+import { page, articles, topics, pageByPath } from '../../lib/registry.mjs';
+
+const p = page('/reading/');
+// 两个关键词落地页放在最前面，下面的分组里不再重复
+const FEATURED = ['/reading/monthly-around-20/', '/reading/same-price-traffic/'];
+const featured = FEATURED.map((x) => pageByPath[x]);
+const groups = ['预算', '付款周期', '流量用量', '测速读图'];
+const intro: Record<string, string> = {
+  预算: '预算固定时怎么买到合适的流量，优惠码到底省多少。',
+  付款周期: '月付、年付、续费和退款，付款周期背后的风险与花费。',
+  流量用量: '用量卡在套餐边上、偶尔超额、用得很少时各自怎么处理。',
+  测速读图: '测速图和线路名词怎么读，哪些结论能下，哪些不能。',
+};
+const sections = groups.map((g) => ({ g, list: articles.filter((a) => a.group === g && !FEATURED.includes(a.path)) }));
+const visible = [...featured, ...sections.flatMap((s) => s.list), ...topics];
+const itemList = { name: '选购札记：文章与专题', items: visible.map((a) => ({ name: a.title, path: a.path })) };
+---
+<Base path="/reading/" itemList={itemList}>
+  <div class="wrap">
+    <header class="page-head">
+      <h1>{p.h1}</h1>
+      <p class="lead">机场怎么选，这里拆成 {articles.length} 篇文章和 {topics.length} 个专题来讲。写法只有一个要求：每篇都要有读者可以自己复算的例子、可以照着做的清单，或者有来源的对照表。</p>
+      <p class="small">本页更新 <time datetime={p.updated}>{p.updated}</time></p>
+    </header>
+    <div class="banner"><Art scene="study" alt="书案上摊开的线装书与笔筒，一枝红梅插在青瓷瓶里" eager /></div>
+
+    <section id="start">
+      <h2>先看这两篇</h2>
+      <p class="sub">找便宜机场、性价比机场的读者从这里开始：一篇讲便宜到什么程度、代价是什么，一篇讲性价比怎么算。</p>
+      <ul class="linklist">
+        {featured.map((a) => <li><a href={a.path}>{a.title}</a>{a.teaser && <small>{a.teaser}</small>}</li>)}
+      </ul>
+    </section>
+
+    {sections.map(({ g, list }) => (
+      <section id={g}>
+        <h2>{g}</h2>
+        <p class="sub">{intro[g]}</p>
+        <ul class="linklist">
+          {list.map((a) => <li><a href={a.path}>{a.title}</a>{a.teaser && <small>{a.teaser}</small>}</li>)}
+        </ul>
+      </section>
+    ))}
+
+    <section id="topics">
+      <h2>专题</h2>
+      <ul class="linklist">
+        {topics.map((t) => <li><a href={t.path}>{t.title}</a>{t.teaser && <small>{t.teaser}</small>}</li>)}
+      </ul>
+    </section>
+    <p class="small">想直接看结论，回<a href="/">机场推荐首页</a>；想查某家品牌，去<a href="/plans/">品牌与套餐目录</a>。</p>
+  </div>
+</Base>

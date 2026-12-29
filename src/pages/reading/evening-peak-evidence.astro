@@ -1,0 +1,85 @@
+---
+// 「稳定机场推荐」登记在这一页，但这一页不给稳定名单：它讲的是手里的测速记录够不够下「稳定」这个结论。
+// 这一页独有的表：每份测速是几点测的、算不算晚高峰、距统计基准日多少天。
+import Article from '../../layouts/Article.astro';
+import { STATS_DATE } from '../../lib/data.mjs';
+import { N, peak, isPeak, peakHour, dayBand, shareText } from '../../lib/articleview.mjs';
+import evidence from '../../../data/speed-evidence-index.json';
+
+const { g1, g1Peak, g2, g2Peak } = peak;
+const nm = (list: any[]) => list.map((x) => x.b.name).join('、');
+const med = (x: any, k: 'hk' | 'us') => x[k]?.medianMBs;
+const range = (list: number[]) => (Math.min(...list) === Math.max(...list) ? `${Math.min(...list)}` : `${Math.min(...list)} 到 ${Math.max(...list)}`);
+const hkAll = g1.filter((x: any) => x.hk).map((x: any) => med(x, 'hk'));
+const usAll = g1.filter((x: any) => x.us).map((x: any) => med(x, 'us'));
+const peakDates = [...new Set(g1Peak.map((x: any) => x.s.time.slice(0, 10)))];
+const WEEK = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+const weekday = (d: string) => WEEK[new Date(`${d}T00:00:00Z`).getUTCDay()];
+const withAnomaly = g1.filter((x: any) => x.s.anomalies);
+const BAND_ORDER = ['凌晨', '上午', '下午', '傍晚'];
+const offBands = BAND_ORDER.filter((n) => peak.g1Off.some((x: any) => dayBand(x.h) === n));
+const refs = evidence.referenceCharts;
+const refPeak = refs.filter((r: any) => isPeak(peakHour(r.time)));
+const refSpeed = refPeak.map((r: any) => parseFloat(r.maxAvgSpeed));
+const refLines = [...new Set(refPeak.map((r: any) => r.line))];
+const refNoRead = refPeak.map((r: any) => r.noLatencyRows);
+const refWorst = refPeak.find((r: any) => r.noLatencyRows === Math.max(...refNoRead));
+const faq = [
+  { q: '晚高峰稳定机场有名单吗？', a: `本站给不出。${N} 家的资料里，带带宽读数的批量测速有 ${g1.length} 份，测在晚高峰的 ${g1Peak.length} 份${peakDates.length === 1 ? '，还是同一个晚上' : ''}。单次读数下不了“稳定”的结论，所以这里只列记录，不列名单。` },
+  { q: '晚高峰指几点到几点？', a: '没有统一的定义。本文按 20:00 到 23:59 之间开始的测试算晚高峰，资料里的测速时间都按这个口径归类。品牌方批量测速按图上标的时间算，资料未注明时区。' },
+  { q: '机场晚上卡，能从测速图上提前看出来吗？', a: `要看图是几点测的。${shareText(g1.length - g1Peak.length, g1.length, '批量测速')}不在晚高峰，${shareText(g2.length - g2Peak.length, g2.length, '延迟截图')}不在晚高峰，这些图回答不了晚上的问题。能回答的办法是自己先月付一个月，在晚上用。` },
+  { q: '品牌方自己测的数据能不能看？', a: '能看，但要知道它是谁测的。图上有测试工具留下的时间、线路和节点数，可以逐项核对；选哪一天、哪个时段测，由品牌决定。所以本站把品牌方提供的和站长提供的分开列。' },
+  { q: '没有晚高峰记录的品牌，是不是晚上会卡？', a: '不能这样推断。没有记录只说明没有证据，好坏都下不了结论。' },
+];
+---
+<Article path="/reading/evening-peak-evidence/" art="pine" artAlt="云海上的古松与红日" faq={faq}
+  lede={`搜“稳定机场推荐”的人想要一份名单，这一页给不出：${N} 家的资料里，没有一份测速够得上“稳定”两个字。带带宽读数的批量测速有 ${g1.length} 份，在晚上 8 点到 12 点之间测的有 ${g1Peak.length} 份${peakDates.length === 1 ? '，而且是同一个晚上' : ''}。下面说这些记录能证明什么，证明不了什么。`}
+  related={['/samples/', '/reading/read-speed-chart/', '/reading/latency-is-not-speed/', '/method/']}>
+
+  <h2>机场晚高峰测速：资料里的测速都是几点测的</h2>
+  <p class="sub">两张表都按测试时间先后排列。统计基准日是 {STATS_DATE}。品牌方批量测速的时段按图上标的时间归类，资料未注明时区。</p>
+  <div class="tbl"><table>
+    <caption>品牌方提供的批量测速（有带宽读数）</caption>
+    <thead><tr><th>品牌</th><th>测试时间</th><th>时段</th><th class="n">距统计基准日</th><th class="n">节点</th><th>异常节点</th></tr></thead>
+    <tbody>{g1.map(({ b, s, h, days }: any) => <tr class={isPeak(h) ? 'hl' : undefined}><th><a href={`${b.url}#speed`}>{b.name}</a></th><td class="d">{s.time}</td><td class="c">{dayBand(h)}</td><td class="n">{days} 天</td><td class="n">{s.nodes}</td><td class="w">{s.anomalies || '图上没有'}</td></tr>)}</tbody>
+  </table></div>
+  <p>{g1Peak.length > 0 ? `测在晚高峰的 ${g1Peak.length} 份来自${nm(g1Peak)}${peakDates.length === 1 ? `，都在 ${peakDates[0]}（${weekday(peakDates[0])}）晚上` : ''}。` : '没有一份是在晚高峰测的。'}其余 {g1.length - g1Peak.length} 份测在{offBands.join('、')}。</p>
+  <div class="tbl"><table>
+    <caption>站长提供的客户端节点延迟截图（只有延迟）</caption>
+    <thead><tr><th>品牌</th><th>日期</th><th>时段</th><th class="n">节点</th><th class="n">平均延迟</th></tr></thead>
+    <tbody>{g2.map(({ b, s, h }: any) => <tr class={isPeak(h) ? 'hl' : undefined}><th><a href={`${b.url}#speed`}>{b.name}</a></th><td class="d">{s.date.trim()}</td><td class="t">{s.band}（{dayBand(h)}）</td><td class="n">{s.nodes}</td><td class="n">{s.avgMs} ms</td></tr>)}</tbody>
+  </table></div>
+  <p>{g2Peak.length > 0 ? `${g2.length} 份延迟截图里，晚高峰时段的有 ${g2Peak.length} 份。` : `${g2.length} 份延迟截图都不在晚高峰时段。这一组记录里，没有一份能直接回答“晚上怎么样”。`}</p>
+
+  <h2>一份晚高峰测速能说明的三件事</h2>
+  <p>以{nm(g1Peak)}那个晚上的测速为例：</p>
+  <ol>
+    <li><strong>测试当时、在测试线路上测到的速度。</strong>{g1Peak.map((x: any) => `${x.b.name}香港节点的速度中位数是 ${med(x, 'hk')} MB/s，美国节点是 ${med(x, 'us')} MB/s`).join('；')}。这是那一次、那条线路上的读数。</li>
+    <li><strong>哪些节点当时有问题。</strong>{g1Peak.map((x: any) => `${x.b.name}：${x.s.anomalies || '图上没有异常节点'}`).join('；')}。全部 {g1.length} 份批量测速里，图上有异常节点的是 {withAnomaly.length} 份。</li>
+    <li><strong>同一张图里各地区的高低。</strong>{g1.length} 份里，美国节点的速度中位数在 {range(usAll)} MB/s 之间，香港节点在 {range(hkAll)} MB/s 之间。这些测试不在同一时间做，只能各看各的图，不能拿来给品牌排先后。</li>
+  </ol>
+
+  <h2>稳定机场推荐为什么给不出：它证明不了的五件事</h2>
+  <ol>
+    <li><strong>证明不了你家的网速。</strong>{g1.length} 份的测试线路都是{peak.lines.join('、')}，工具是{peak.tools.join('、')}。你的宽带带宽和运营商和它不同，读数搬不过来。</li>
+    <li><strong>证明不了其他日子。</strong>{peakDates.length === 1 ? `一个${weekday(peakDates[0])}晚上的一次读数，` : '几个晚上各一次的读数，'}代表不了别的日子。</li>
+    <li><strong>证明不了现在。</strong>这 {g1Peak.length} 份晚高峰测速距统计基准日已经 {range(g1Peak.map((x: any) => x.days))} 天。这段时间里线路和用户数有没有变，资料未写。</li>
+    <li><strong>证明不了“稳定”。</strong>稳定说的是一段时间里的表现，要同一条件下多天重复测才能谈。单张图给不出这个结论，本站也因此不给任何一家贴“稳定”的标签。</li>
+    <li><strong>证明不了比别家好。</strong>要比较，两家必须在同一时间、同一线路、同一工具下测。{peakDates.length === 1 ? `资料里晚高峰时间能对上的只有同一晚的这 ${g1Peak.length} 家。` : ''}</li>
+  </ol>
+
+  <h2>第三方样本：同样是晚高峰，差别有多大</h2>
+  <p>本站另有 {refs.length} 张第三方测速图作为读图样本，它们不属于这 {N} 家品牌。其中 {refPeak.length} 张测在晚高峰，线路是{refLines.join('、')}。各图里最快节点的平均速度分别是：{refPeak.map((r: any) => `${r.maxAvgSpeed}（${r.time.slice(5, 16)}，${r.rows} 行里 ${r.noLatencyRows} 行无读数）`).join('、')}。</p>
+  <p>同样测在晚高峰，最快节点的平均速度从 {Math.min(...refSpeed)} MB/s 到 {Math.max(...refSpeed)} MB/s 都有；无读数的行少的是 {Math.min(...refNoRead)} 行，多的是 {refWorst.rows} 行里 {refWorst.noLatencyRows} 行。所以“晚高峰测过”这句话本身说明不了什么，要看测出了什么。</p>
+
+  <h2>拿到一张晚高峰测速图，先核对六项</h2>
+  <ol>
+    <li><strong>时间</strong>：图上有没有精确到分钟的测试时间，落在晚上几点。</li>
+    <li><strong>线路</strong>：从哪个省、哪家运营商测的，带宽多大。和你的不一样时只能参考。</li>
+    <li><strong>线程数</strong>：图上写的是单线程还是多线程。两种读数不能放在一起比。</li>
+    <li><strong>节点数</strong>：图上的节点数和品牌写的节点总数对不对得上。</li>
+    <li><strong>异常</strong>：有没有 0 速度或无读数的节点，是哪几个。</li>
+    <li><strong>来源</strong>：品牌方提供的，还是别人测的；图上有没有工具自带的版本信息。</li>
+  </ol>
+  <p>各列读数的含义见<a href="/reading/read-speed-chart/">机场测速图怎么看</a>。能回答“我晚上用着怎么样”的，是你自己在晚上用的那一个月。</p>
+</Article>

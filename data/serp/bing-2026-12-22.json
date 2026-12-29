@@ -1,0 +1,115 @@
+{
+  "_note": "Bing 自然搜索结果的一次人工取样，只代表取样当时、取样所在网络与未登录状态下看到的结果，不是持续监测，也不是本站的排名数据。参数：mkt=zh-CN、setlang=zh-Hans。取样时本站尚未上线，任何关键词都没有本站的结果。",
+  "sampled": "2026-12-22",
+  "engine": "bing.com",
+  "queries": {
+    "机场推荐": [
+      ["vpsknow.com/airport-recommendations", "机场推荐 2026：稳定、高速与性价比机场选购清单 | VPSKnow"],
+      ["jichangmom.mom/ranking/", "机场排行榜 2026：77 家机场排名与价格对比（12 月更新）"],
+      ["github.com/hwanz/SSR-V2ray-Trojan", "GitHub - hwanz/SSR-V2ray-Trojan: 2026机场推荐与机场评测"],
+      ["www.ermao.net/posts/vpn/", "2026 年机场推荐与 VPN 评测 | 二毛"],
+      ["jcfanqiang.blog/", "2026机场推荐与机场排行榜｜性价比机场、机场评测及客户端"],
+      ["gate-rank.com/rankings/all", "全量机场榜单 | 全部已上线机场评分排名 | 机场榜GateRank"],
+      ["yongjichang.co/compare", "2026年机场横向对比：22家主流机场价格/线路/解锁全表"],
+      ["www.jichanglab.pro/", "机场推荐 2026：机场排行榜、套餐价格与晚高峰测速对比"],
+      ["jichangmom.mom/", "机场推荐 2026：77 家翻墙机场价格与线路对比 - 机场妈妈"],
+      ["www.findjichang.com/", "机场推荐2026：38家机场测评、价格对比与排行榜｜找机场"]
+    ],
+    "2027机场推荐": [
+      ["tech.nodeuno.com/airport", "2027 机场推荐：17 家机场测速与套餐对比 | NodeUno Tech"],
+      ["airportrank.blog/", "机场推荐排行榜（2026–2027）：12家机场品牌评测与套餐"],
+      ["ajichang.com/", "机场推荐 2027：21 家套餐价格对比与排行榜（12月更新）"],
+      ["jichangtz.blog/", "2027机场推荐排行榜｜稳定、高性价比与机场品牌测评"],
+      ["jichangtuijian2027.blog/posts/2027-best-airports/", "2027年最值得买的高速稳定机场推荐与晚高峰实测对比"],
+      ["jcspot.com/airports", "2027年机场推荐排行榜：便宜好用的翻墙VPN机场套餐"],
+      ["github.com/ch-vpn/vpn2027/tree/master", "GitHub - ch-vpn/vpn2027: 2027年 VPN 排名前18最好用的"],
+      ["1jichang.com/airports/cards", "2027年翻墙VPN机场推荐卡片汇总：套餐价格、流量"],
+      ["2027jctuijian.blog/", "2027机场推荐｜34家机场品牌对比、套餐价格与年度选购指南"],
+      ["sanmaocn.com/airport-ranking/", "2027年机场排行榜：20家机场公开套餐、价格与推广披露总榜"]
+    ],
+    "机场推荐2027": [
+      ["ajichang.com/", "机场推荐 2027：21 家套餐价格对比与排行榜（12月更新）"],
+      ["tech.nodeuno.com/airport", "2027 机场推荐：17 家机场测速与套餐对比 | NodeUno Tech"],
+      ["jichangtz.blog/", "2027机场推荐排行榜｜稳定、高性价比与机场品牌测评"],
+      ["jichangtuijian2027.blog/posts/2027-best-airports/", "2027年最值得买的高速稳定机场推荐与晚高峰实测对比"],
+      ["1jichang.com/airports/cards", "2027年翻墙VPN机场推荐卡片汇总：套餐价格、流量"],
+      ["jcspot.com/airports", "2027年机场推荐排行榜：便宜好用的翻墙VPN机场套餐"],
+      ["github.com/ch-vpn/vpn2027/tree/master", "GitHub - ch-vpn/vpn2027: 2027年 VPN 排名前18最好用的"],
+      ["2027jichangshequ.vip/", "2027 机场推荐：稳定高速 IEPL 专线机场排行与套餐性价比"],
+      ["timulu.blog/", "2026—2027机场推荐排行榜｜稳定机场、性价比机场与AI"],
+      ["dailijichang.blog/daohang/2027-jichang-tuijian/", "2027机场推荐：明年续费前先看这篇，34家按用途分好了"]
+    ],
+    "VPN": [
+      ["protonvpn.com/", "The best VPN for speed and security"],
+      ["protonvpn.com/zh", "速度与安全性最佳的 VPN"],
+      ["nordvpn.com/", "The best VPN service online for free, open internet"],
+      ["www.vpn.com/zh/", "4 个问题为您找到最适合的 VPN | VPN.com"],
+      ["www.deekhub.com/proxy-internet/best-vpn-2026", "2026年好用的VPN推荐：十款VPN横向评测排行"],
+      ["nordvpn.com/zh/download/", "免费下载 VPN——安装并开始使用 VPN 应用"],
+      ["surfshark.com/zh/download", "VPN 免费下载：全设备适用的极速 VPN 应用程序"],
+      ["ijp-open.org/zh-cn/…", "VPN排行榜（2026年12月22日更新）：10款VPN推荐"],
+      ["www.vpnhizmeti.net/zh-cn/…", "VPN对比表 - VPN推荐（2026年12月22日更新）"],
+      ["www.flyvpn.com/cn", "FlyVPN - 极速稳定的VPN代理"]
+    ],
+    "VPN推荐": [
+      ["vpnradar.org/zh-cn/…", "VPN对比表 - VPN推荐（2026年12月21日更新）"],
+      ["ijp-open.org/zh-cn/…", "VPN排行榜（2026年12月22日更新）：10款VPN推荐"],
+      ["www.deekhub.com/proxy-internet/best-vpn-2026", "2026年好用的VPN推荐：十款VPN横向评测排行"],
+      ["vpnradar.org/zh-cn/…", "【VPN 推荐清单】免费VPN（2026年12月21日更新）"],
+      ["vpn-power3.com/…", "中国VPN排行榜（2026年12月22日更新）"],
+      ["zuravpn.com/zh-cn/…", "中国能用的付费VPN（2026年12月22日更新）：VPN推荐"],
+      ["zh.safetydetectives.com/best-vpns/", "2026年10大最佳VPN推荐榜单：按安全性、功能和速度排名"],
+      ["zh.vpnmentor.com/reviews/", "2026 年所有 VPN 评测：找到最适合您的 VPN"],
+      ["zh.vpnmentor.com/", "2026年最好用的VPN推荐榜单：专家实测"],
+      ["gettysburgcompiler.com/zh-cn/…", "VPN推荐清单（2026年12月19日更新）"]
+    ],
+    "Clash": [
+      ["clashsource.com/zh-CN/docs.html", "Clash 使用教程 | 安装配置订阅添加完整指南"],
+      ["clashsource.com/zh-CN/", "Clash 下载 | 免费开源代理客户端"],
+      ["clash.wiki/", "什么是 Clash? | Clash 知识库"],
+      ["github.com/clashbk/clash", "GitHub - clashbk/clash: Clash官网各版本Clash下载地址"],
+      ["clash.md/zh/", "Clash 官方正版 · iPhone、iPad、Mac 与 Apple TV"],
+      ["clashlabs.com.cn/download.html", "Clash Verge 下载 — 实验室下载中心"],
+      ["clashfast.com/zh-CN/", "Clash 客户端下载 | 免费开源代理工具"],
+      ["supercell.com/en/games/clashofclans/", "Clash of Clans × Supercell"],
+      ["github.com/clash-version/clash-download", "GitHub - clash-version/clash-download: Clash下载仓库地址"],
+      ["clashofficial.org/zh-CN", "Clash 官方｜开源代理客户端"]
+    ],
+    "Clash机场": [
+      ["jichangtrojan.blog/ranking/", "2026 Clash 机场排行榜：综合实力、专线稳定度与性价比天梯榜"],
+      ["airportmatrix.org/", "2026 性价比机场推荐与机场测评排行 - 好用的 Clash 机场"],
+      ["github.com/OpenNetCN/clash", "GitHub - OpenNetCN/clash: 机场推荐：Clash机场与节点"],
+      ["clashrun.com/clashjichang/", "Clash机场推荐：Clash订阅指南和机场评测（2026年12月最新）"],
+      ["clashwiki.wiki/airport/", "2026 Clash 机场推荐：17 家稳定机场评测、晚高峰测速"],
+      ["clashrun.com/jichangtuijian/", "2026年最新Clash 机场推荐：Clash 机场订阅购买指南"],
+      ["www.findjichang.com/clash-airport/", "Clash机场推荐2026：适合Clash Verge / Clash Meta的机场"],
+      ["jichangmom.mom/recommend/clash/", "Clash 机场推荐 2026：39 家支持 Clash 订阅的机场"],
+      ["gate-rank.com/rankings/all", "全量机场榜单 | 全部已上线机场评分排名 | 机场榜GateRank"],
+      ["clash-cloud.run/", "clash机场 — 2026 机场推荐、晚高峰实测"]
+    ],
+    "Shadowrocket": [
+      ["www.shadowrocketofficial.com/zh-CN/download.html", "Shadowrocket 下载 - Mac、Windows、安卓与 iPhone"],
+      ["shadowrocketx.com/zh-CN/tutorial.html", "Shadowrocket 详细使用教程 - 订阅导入、节点选择"],
+      ["shadowrocket.lifestyle/", "Shadowrocket · 小火箭官方网站"],
+      ["shadowrocketzh.com/zh-CN/", "Shadowrocket · iOS / Mac / Windows / 安卓规则代理客户端"],
+      ["official.xrocket.com.cn/zh-CN/", "Shadowrocket · 节点挑选与订阅导入指南"],
+      ["vt-shadowrocket.com.cn/download.html", "下载中心 · Shadowrocket · 多平台客户端"],
+      ["shadowrocketofficial.com/zh-CN/", "Shadowrocket 使用说明：获取、导入与规则配置"],
+      ["shadow-official.com/zh-CN/blog/", "Shadowrocket 日志：入门、规则与配置说明"],
+      ["shadowrocketdoc.com/zh-CN/", "小火箭（Shadowrocket）安装与使用说明"],
+      ["shadow-official.com/zh-CN/download.html", "Shadowrocket 下载 - iPhone、Mac、Windows、安卓与 Linux"]
+    ],
+    "Shadowrocket机场": [
+      ["gate-rank.com/rankings/client/shadowrocket", "支持 Shadowrocket（小火箭）机场推荐 | 机场榜GateRank"],
+      ["jichangl.world/recommend/shadowrocket/", "小火箭机场推荐 2026：Shadowrocket 一键导入的机场"],
+      ["shadowrocketx.com/zh-CN/tutorial.html", "Shadowrocket 详细使用教程 - 订阅导入、节点选择"],
+      ["airportizi.com/posts/iphone-airports-shadowrocket-selection-…", "iPhone机场推荐：Shadowrocket用户怎么选机场（2026）"],
+      ["nowjiasu.lat/articles/shadowrocket-xiaohuojian-jichang-…", "Shadowrocket 机场推荐：小火箭用户如何挑选高性价比"],
+      ["mesee.net/guide/shadowrocket-airport", "Shadowrocket 机场推荐｜小火箭订阅与 iOS 配置 | MeSee"],
+      ["www.findjichang.com/shadowrocket-airport/", "小火箭机场推荐2026：适合Shadowrocket订阅的机场"],
+      ["shadowrocket.diy/", "Shadowrocket DIY - 小火箭配置、教程与机场推荐"],
+      ["github.com/hwanz/SSR-V2ray-Trojan", "GitHub - hwanz/SSR-V2ray-Trojan: 2026机场推荐与机场评测"],
+      ["jichangmao.com/blog/shadowrocket-airport-recommendations/", "2026稳定Shadowrocket机场推荐 - 机场猫"]
+    ]
+  }
+}

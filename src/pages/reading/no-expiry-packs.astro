@@ -1,0 +1,59 @@
+---
+// 这一页独有的表：全部不限时流量包的每 GB 价格、相对同品牌入门月付档的倍数、分界用量（每月用多少以内流量包更省）。
+import Article from '../../layouts/Article.astro';
+import { yuan, round2, bySlug } from '../../lib/data.mjs';
+import { N, noExpiry, upgrade, countText } from '../../lib/articleview.mjs';
+
+const { rows } = noExpiry;
+const nm = (list: any[]) => list.map((x) => x.name ?? x.brand).join('、');
+const low = rows.filter((r: any) => r.perGb === noExpiry.perGb.min), high = rows.filter((r: any) => r.perGb === noExpiry.perGb.max);
+const ex = rows.filter((r: any) => r.slug === 'weifeng').sort((a: any, b: any) => a.gb - b.gb)[0];
+const b = bySlug[ex.slug];
+const usage = [5, 10, 20, 30, 50];
+const table = usage.map((u) => ({ u, months: round2(ex.gb / u), packPerMonth: round2((u * ex.price) / ex.gb), plan: ex.entryMonth }));
+const maxT = noExpiry.maxThreshold;
+const cp = noExpiry.coupon;
+const faq = [
+  { q: '永久流量机场的“永久”是真的永久吗？', a: `资料的写法是流量没有到期日，用完为止。${noExpiry.neverExpire.length ? `原话如：${noExpiry.neverExpire.map((x: any) => `${x.brand}“${x.rule}”`).join('；')}。` : ''}它的前提是品牌一直运营，这一点资料给不出保证。${N} 家里成立于 2025 年及以后的有 ${noExpiry.young.length} 家。本站的建议是只买半年到一年内用得完的量。` },
+  { q: '流量包可以和按月套餐同时用吗？', a: `${upgrade.overlay.length ? `资料里写明支持叠加流量包的是${nm(upgrade.overlay)}，其余 ${N - upgrade.overlay.length} 家资料未写。` : '各家资料都未写。'}能否同时生效、先扣哪一份，要问客服。` },
+  { q: '流量包的线路、设备数和周期套餐一样吗？', a: `${noExpiry.lineNoted.length ? `线路说明里单独提到不限时包或永久套餐的有 ${noExpiry.lineNoted.length} 家（${nm(noExpiry.lineNoted)}），原文见品牌页；其余品牌资料未写。` : '线路方面各家资料都未写。'}${noExpiry.deviceLimited.length ? `设备数方面，${noExpiry.deviceLimited.join('、')}的流量包按档位限制设备数。` : ''}逐项差别见<a href="/reading/plan-forms-differences/">同一品牌不同套餐形态的条件差异</a>。` },
+];
+---
+<Article path="/reading/no-expiry-packs/" art="pavilion" artAlt="湖畔亭子与白石拱桥" faq={faq}
+  lede={`不限时流量机场卖的是流量包：不过期，单价高。${noExpiry.brandsWith.length} 家品牌的 ${rows.length} 档流量包，每 GB 从 ${noExpiry.perGb.min} 元到 ${noExpiry.perGb.max} 元，是同品牌入门月付档每 GB 价格的 ${noExpiry.times.min} 到 ${noExpiry.times.max} 倍。值不值，看你一个月到底用多少。`}
+  related={['/reading/overage-vs-upgrade/', '/reading/annual-under-100/', '/reading/one-more-gb/', '/plans/']}>
+
+  <h2>机场流量包对照：{rows.length} 档每 GB 多少钱</h2>
+  <p class="sub">按每 GB 从低到高排列；每 GB 相同的，总价低的在前，再按品牌名。“倍数”是流量包每 GB 的价格除以同品牌入门月付档每 GB 的价格，用原价和流量直接算，不用表里四舍五入后的每 GB 值。“分界用量”是每月用量低于它时，流量包的月均花费比入门月付档低。</p>
+  <div class="tbl tall"><table>
+    <thead><tr><th>品牌</th><th>流量包</th><th class="n">流量</th><th class="n">价格</th><th class="n">每 GB</th><th class="n">倍数</th><th class="n">分界用量</th><th>备注</th></tr></thead>
+    <tbody>{rows.map((r: any) => <tr><th><a href={r.url}>{r.brand}</a></th><td class="t">{r.name}</td><td class="n">{r.gb} GB</td><td class="n">{yuan(r.price)}</td><td class="n">{r.perGb} 元</td><td class="n">{r.times}×</td><td class="n">每月 {r.thresholdGb} GB</td><td class="t">{r.note || '—'}</td></tr>)}</tbody>
+  </table></div>
+  <p>每 GB 最低的是{low.map((r: any) => `${r.brand}${r.name}`).join('、')}，{noExpiry.perGb.min} 元；最高的是{high.map((r: any) => `${r.brand}${r.name}`).join('、')}，{noExpiry.perGb.max} 元。</p>
+  {noExpiry.none.length > 0 && <p>没有不限时流量包的品牌：{nm(noExpiry.none)}。</p>}
+
+  <h2>按用量算：每月用多少以内，流量包更省</h2>
+  <p>流量包的月均花费 = 每月用量 × 每 GB 价格。它低于月付价时，流量包更省。以{ex.brand}为例：{ex.name}是 {ex.gb} GB、{yuan(ex.price)}，每 GB {ex.perGb} 元；同品牌入门月付档{ex.entryPlan}是 {yuan(ex.entryMonth)}。</p>
+  <div class="tbl"><table>
+    <thead><tr><th>每月用量</th><th class="n">一个包能用</th><th class="n">流量包月均</th><th class="n">月付档</th><th>哪个省</th></tr></thead>
+    <tbody>{table.map((t) => <tr><th>{t.u} GB</th><td class="n">{t.months} 个月</td><td class="n">{yuan(t.packPerMonth)}</td><td class="n">{yuan(t.plan)}</td><td class="t">{t.packPerMonth < t.plan ? '流量包' : t.packPerMonth === t.plan ? '持平' : '月付档'}</td></tr>)}</tbody>
+  </table></div>
+  <p>分界线在每月 {ex.thresholdGb} GB：低于它，流量包的月均花费比月付低。{ex.annualThresholdGb != null && <>{ex.brand}还有年付小包，折合每月 {yuan(round2(b.plans.annualPack[0].yearPrice / 12))}。和小包比，每月用量低于 {ex.annualThresholdGb} GB 时流量包才更省。</>}</p>
+  <p>别的品牌是同样的算法：入门月付价除以流量包每 GB 的价格，就是分界用量。{rows.length} 档的分界用量在每月 {noExpiry.threshold.min} 到 {noExpiry.threshold.max} GB 之间{noExpiry.nearOne && `；每 GB 在 0.95 到 1.05 元之间的 ${noExpiry.nearOne.count} 档，分界用量是每月 ${noExpiry.nearOne.min} 到 ${noExpiry.nearOne.max} GB`}。</p>
+  <p>分界用量最高的是{maxT.map((r: any) => `${r.brand}${r.name}`).join('、')}，每月 {noExpiry.threshold.max} GB。每月用量超过这个数，{rows.length} 档里没有一档比同品牌入门月付档省。</p>
+
+  <h2>流量包适合的三种用法</h2>
+  <ul>
+    <li><strong>用得很少而且不规律。</strong>有的月份几乎不用，有的月份用十几 GB。按月套餐不用也照付，流量包用多少扣多少。</li>
+    <li><strong>短期需要。</strong>出差、旅行前后集中用一阵子，之后几个月不碰。</li>
+    <li><strong>给周期套餐做备用。</strong>主套餐偶尔超额时垫一下，前提是品牌允许叠加，见<a href="/reading/overage-vs-upgrade/">临时超额与全年升档的成本比较</a>。</li>
+  </ul>
+
+  <h2>买之前核对</h2>
+  <ol>
+    <li>有没有设备数限制。{noExpiry.deviceLimited.length > 0 && `资料里${noExpiry.deviceLimited.join('、')}的流量包按档位限制设备数。`}</li>
+    <li>能不能用优惠码。{noExpiry.brandsWith.length} 家有流量包的品牌里，资料点名列为不适用的 {cp.excluded.length} 家，码的适用范围里没有流量包的 {cp.outOfScope.length} 家，写“全部套餐”的 {cp.all.length} 家。</li>
+    <li>用完以后怎么续。{noExpiry.renew.length > 0 && `资料里写到续费或重置的有：${noExpiry.renew.map((r: any) => `${r.brand}${r.name}（${r.note}）`).join('、')}。`}</li>
+    <li>线路和节点范围是否与周期套餐相同。资料未写的要问客服。</li>
+  </ol>
+</Article>

@@ -1,0 +1,12 @@
+---
+// 山水小景：四联图拆出的四幅之一。固定宽高比，避免加载时版面跳动。
+interface Props { scene: 'bamboo' | 'pavilion' | 'pine' | 'study'; alt: string; eager?: boolean; small?: boolean }
+const { scene, alt, eager = false, small = false } = Astro.props;
+const base = `/images/art/scene-${scene}`;
+const sizes = small ? '(max-width: 760px) 100vw, 360px' : '(max-width: 760px) 100vw, 1080px';
+---
+<picture>
+  <source type="image/avif" srcset={`${base}-520.avif 520w, ${base}-926.avif 926w`} sizes={sizes} />
+  <source type="image/webp" srcset={`${base}-520.webp 520w, ${base}-926.webp 926w`} sizes={sizes} />
+  <img src={`${base}-926.webp`} alt={alt} width="926" height="419" loading={eager ? 'eager' : 'lazy'} decoding="async" />
+</picture>

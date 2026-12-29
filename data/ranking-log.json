@@ -1,0 +1,4 @@
+{
+  "_note": "上线后的真实搜索表现记录。数据只能来自 Bing 网站管理员工具的“搜索效果”报告，逐次手工或用脚本录入；没有数据就留空，不要估算。entries 每条：{ date, keyword, impressions, clicks, ctr, avgPosition, landingPage, top3 }。",
+  "entries": []
+}

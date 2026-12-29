@@ -1,0 +1,97 @@
+---
+// 这一页独有的内容：八列逐列的读法表、从样本图 REF-07 照抄的四行、三种异常行。
+// 样本行的读数抄自 materials/speed-charts/ref-07_20261109-2206_zhongshan-telecom_18rows.webp（18 行都核对过），
+// 图改了要重抄；只写图上有的读数，不替读数找原因。
+import Article from '../../layouts/Article.astro';
+import { N, peak } from '../../lib/articleview.mjs';
+import evidence from '../../../data/speed-evidence-index.json';
+
+const refs = evidence.referenceCharts;
+const r7 = refs.find((r: any) => r.id === 'REF-07')!;
+const r5 = refs.find((r: any) => r.id === 'REF-05')!;
+const r1 = refs.find((r: any) => r.id === 'REF-01')!;
+const zeroWithLatency = refs.filter((r: any) => r.zeroSpeedWithLatency > 0);
+const anomalies = peak.g1.filter((x: any) => x.s.anomalies);
+// REF-07 照抄的四行（节点名里的服务商字样略去）
+const sample = [
+  { name: '香港01 | 直连 | 0.5', tls: 328, https: 1951, avg: '19.20 KB/s', max: '96.00 KB/s', avgKB: 19.2 },
+  { name: '香港04 | 中转 | 3.0', tls: 80, https: 706, avg: '51.72 MB/s', max: '78.44 MB/s', avgKB: 51.72 * 1024 },
+  { name: '新加坡01 | 直连 | 0.5', tls: null, https: null, avg: '0', max: '0', avgKB: 0 },
+  { name: '美国01 | 直连 | 0.5', tls: 427, https: 1885, avg: '3.28 MB/s', max: '4.33 MB/s', avgKB: 3.28 * 1024 },
+];
+const [hk1, hk4, , us1] = sample;
+if (`${hk4.avg}` !== r7.maxAvgSpeed) throw new Error('read-speed-chart：样本行与 REF-07 登记的最高平均速度对不上，请重抄');
+// REF-07 的登记文字分两半：分号前是节点名怎么标，分号后是标 0.5 和标 3.0 两组节点的平均速度范围。登记改了写法就在构建时拦住
+const [r7Names, r7Speeds] = r7.identifiers.replace(/『/g, '“').replace(/』/g, '”').split('；');
+if (!r7Names || !r7Speeds || !r7Speeds.includes(us1.avg) || !r7Speeds.includes(hk4.avg)) throw new Error('read-speed-chart：REF-07 的登记文字改了写法，请对着原图重写“用样本里的几行练习”一节');
+const r7Mults = r7.multipliers.split('、');
+const times = (a: number, b: number) => Math.round(a / b);
+const tlsTimes = (Number(us1.tls) / Number(hk1.tls)).toFixed(1);
+const read = [
+  `有延迟读数，平均速度只有 ${hk1.avg}`,
+  '全图平均速度最高的一行，倍率也是全图最高的一档',
+  '延迟和速度都没有读数',
+  `TLS RTT 是香港01 的 ${tlsTimes} 倍，平均速度是它的 ${times(us1.avgKB, hk1.avgKB)} 倍`,
+];
+const faq = [
+  { q: '平均速度多少算够用？', a: '图上不给标准，资料也未写。能做的是换算单位：1 MB/s 等于 8 Mbps，再去对照你要用的服务自己写的带宽要求。多线程测出的读数是带宽上限，不能和单线程的读数放在一起对照。' },
+  { q: 'TLS RTT 和 HTTPS 延迟看哪个？', a: '图底部的说明是：TLS RTT 为单次数据交换延迟，HTTPS Ping 为单次请求体感延迟。想知道点开网页要等多久，看 HTTPS 延迟。两列差多少，图上只给数字，不给原因。' },
+  { q: '为什么同一家机场不同测速图差别很大？', a: '测试地区、运营商、带宽、线程数、时间，任何一项不同，结果都会不同。比较两张图之前，先看图底部的测试条件是否一致。' },
+];
+---
+<Article path="/reading/read-speed-chart/" art="study" artAlt="书案上的线装书与笔筒" faq={faq}
+  lede={`机场测速图怎么看，先认表头。MiaoKo 测速出的图是一张八列表：序号、节点名称、类型、TLS RTT、HTTPS 延迟、平均速度、最高速度、每秒速度，本站 ${N} 家里品牌方提供的 ${peak.g1.length} 份批量测速用的就是这个工具。这里逐列讲各自量的是什么，再从一张样本图里照抄四行来练习，最后说三种异常行怎么认。`}
+  related={['/reading/evening-peak-evidence/', '/reading/latency-is-not-speed/', '/reading/rate-multiplier-traffic/', '/samples/']}>
+
+  <h2>先看图的最底下</h2>
+  <p>读图从下往上。图底部有两三行小字，写着这次测试的条件。以本站存档的一张第三方样本（{r7.id}）为例，底部信息是：</p>
+  <ul>
+    <li><strong>测试线路</strong>：{r7.line}。从广东中山的电信宽带发起，带宽 1 Gbps，线程数是 1。</li>
+    <li><strong>概要</strong>：{r7.rows}/{r7.rows}，订阅里的 {r7.rows} 个节点全部参加了测试。</li>
+    <li><strong>排序</strong>：订阅原序，没有按速度重新排过。</li>
+    <li><strong>测试时间</strong>：{r7.time}，图上标的时区是 CST。</li>
+    <li>还有一行说明：TLS RTT 为单次数据交换延迟，HTTPS Ping 为单次请求体感延迟。</li>
+  </ul>
+  <p>线路、线程数、节点数和时间，决定了图上的数字能和什么比。本站 {N} 家品牌里，品牌方提供的 {peak.g1.length} 份测速用的是{peak.lines.join('、')}，工具写的是{peak.tools.join('、')}。条件和这张样本不同，两边的速度数字不能放在一起看。</p>
+
+  <h2>八列分别是什么</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>列</th><th>量的是什么</th><th>怎么读</th></tr></thead>
+    <tbody>
+      <tr><th>序号</th><td class="w">节点在订阅里的顺序</td><td class="w">和概要里的总数对一下，看有没有缺号</td></tr>
+      <tr><th>节点名称</th><td class="w">品牌给节点起的名字</td><td class="w">样本里带着地区、线路叫法和倍率，例如“香港04 | 中转 | 3.0”</td></tr>
+      <tr><th>类型</th><td class="w">代理协议</td><td class="w">样本这一列写的是 Vless；你的客户端要支持这个协议才用得上</td></tr>
+      <tr><th>TLS RTT</th><td class="w">图底部的说法是单次数据交换延迟</td><td class="w">单位毫秒；“-”表示没有读数</td></tr>
+      <tr><th>HTTPS 延迟</th><td class="w">图底部的说法是单次请求体感延迟</td><td class="w">样本里有读数的 17 行都比 TLS RTT 高，是它的 2 到 24 倍</td></tr>
+      <tr><th>平均速度</th><td class="w">测试期间的平均下载速度</td><td class="w">看清单位是 MB 还是 KB</td></tr>
+      <tr><th>最高速度</th><td class="w">测试期间的峰值</td><td class="w">和平均速度对照着看</td></tr>
+      <tr><th>每秒速度</th><td class="w">逐秒速度的小柱状图</td><td class="w">看测试期间速度有没有起伏；样本里速度低的行这一列是空的</td></tr>
+    </tbody>
+  </table></div>
+  <p>单位换算：1 MB/s 等于 8 Mbps。图上写 51.72MB 指的是 51.72 MB/s，约 414 Mbps。</p>
+
+  <h2>用样本里的几行练习</h2>
+  <p>{r7.id} 这张图有 {r7.rows} 行，倍率有 {r7.multipliers} 这 {r7Mults.length} 种。{r7Names}。照抄四行，节点名里的服务商字样略去：</p>
+  <div class="tbl"><table>
+    <thead><tr><th>节点</th><th class="n">TLS RTT</th><th class="n">HTTPS 延迟</th><th class="n">平均速度</th><th class="n">最高速度</th><th>这一行说了什么</th></tr></thead>
+    <tbody>{sample.map((s, i) => <tr><th>{s.name}</th><td class="n">{s.tls != null ? `${s.tls} ms` : '—'}</td><td class="n">{s.https != null ? `${s.https} ms` : '—'}</td><td class="n">{s.avg}</td><td class="n">{s.max}</td><td class="w">{read[i]}</td></tr>)}</tbody>
+  </table></div>
+  <p>这四行能看出三件事。第一，同一个地区的两个节点，平均速度可以差出两千多倍：香港04 是香港01 的 {times(hk4.avgKB, hk1.avgKB)} 倍。第二，延迟高不等于速度低：美国01 的 TLS RTT 比香港01 高，平均速度却是它的 {times(us1.avgKB, hk1.avgKB)} 倍。第三，倍率和速度要一起看，同一个倍率里快慢差得很远：这张图里，{r7Speeds}。倍率怎么扣流量见<a href="/reading/rate-multiplier-traffic/">节点倍率怎么算</a>。</p>
+
+  <h2>三种异常行</h2>
+  <ul>
+    <li><strong>延迟和速度全是“-”或 0</strong>：这一行没有读数。{r1.id} 样本的 {r1.rows} 行里有 {r1.noLatencyRows} 行是这样，登记的备注是“{r1.identifiers}”。为什么没有读数，图上没有写。</li>
+    <li><strong>有延迟但速度是 0</strong>：{refs.length} 张样本里有 {zeroWithLatency.length} 张出现过这种行（{zeroWithLatency.map((r: any) => `${r.id} ${r.zeroSpeedWithLatency} 行`).join('、')}）。原因从图上看不出来。</li>
+    <li><strong>不是节点的行</strong>：{r5.id} 样本登记的备注是“{r5.identifiers}”。数无读数的节点时，要先把提示信息行去掉。</li>
+  </ul>
+  <p>本站 {N} 家品牌的测速资料里登记的异常节点有：{anomalies.map((x: any) => `${x.b.name}（${x.s.anomalies}）`).join('；')}。异常节点照原样登记，不做剔除。</p>
+
+  <h2>读图时容易犯的四个错</h2>
+  <ol>
+    <li><strong>只看颜色。</strong>颜色只是把数值分了档。样本里 TLS RTT 51 ms 和 328 ms 的两格都是绿色，要看格子里的数字。</li>
+    <li><strong>把多线程读数当成单线程。</strong>品牌方提供的 {peak.g1.length} 份是 32 线程，样本图是单线程，两种读数不能放在一起比。</li>
+    <li><strong>忽略单位。</strong>19.20KB 和 19.20MB 差一千倍左右，样本图的同一列里两种单位都有。</li>
+    <li><strong>拿不同条件的两张图比较。</strong>先比底部那几行，一致了再比数字。</li>
+  </ol>
+  <p>晚高峰测速能下什么结论、不能下什么结论，接着看<a href="/reading/evening-peak-evidence/">晚高峰测速能证明什么</a>。</p>
+</Article>

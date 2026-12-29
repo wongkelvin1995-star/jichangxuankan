@@ -1,0 +1,66 @@
+---
+// 这一页独有的内容：20 家优惠码按适用范围分组的对照表、限制原文表、入门档用码后的价格表、年付小包能不能用码的三分法。
+// 「只限新用户的是哪几家」「入门档用码后多少钱」只在这一页逐家列，别的文章写一句话链过来。
+import Article from '../../layouts/Article.astro';
+import { yuan, CYCLES, bySlug, verifyRangeText, round2 } from '../../lib/data.mjs';
+import { N, coupon, noExpiry } from '../../lib/articleview.mjs';
+
+const { rows, all, cycle, entry, pack } = coupon;
+const nm = (list: any[]) => list.map((x) => x.name ?? x.brand).join('、');
+const SCOPE = { all: '全部常规周期套餐', cycle: '限付款周期', entry: '只限指定档位' };
+const limited = rows.filter((r: any) => r.limit);
+const noLimit = rows.filter((r: any) => !r.limit);
+const entryAlsoCycle = entry.filter((r: any) => bySlug[r.slug].couponScope.cycles && /年付/.test(r.excludes || ''));
+const firstCycle = (r: any) => CYCLES[bySlug[r.slug].couponScope.cycles[0]].label;
+const sx = bySlug.shenxing;
+const entryOk = coupon.entryRows.filter((r: any) => r.exampleCycle);
+const entryMonth = entryOk.filter((r: any) => r.exampleCycle === 'month');
+const faq = [
+  { q: '年付小包能用优惠码吗？', a: `${pack.total} 家有年付小包，按资料有 ${pack.total - pack.all.length} 家用不了码。其中 ${pack.excluded.length} 家把年付小包点名列为不适用。${nm(pack.cycleOnly)}的码只写了周期套餐；${nm(pack.onePlan)}的码只对一个指定档位有效，都轮不到年付小包。只有${nm(pack.all)}写的是全部套餐。小包逐档对照见<a href="/reading/annual-under-100/">年付机场推荐</a>。` },
+  { q: '填了优惠码金额没变是怎么回事？', a: `对照上面的表查三件事：这一档在不在适用范围里，这个付款周期能不能用，账号是不是新用户。${coupon.newOnly.length} 家的码写明只限新用户或首单。金额没变就先不要付款。` },
+  { q: '优惠码能用几次？', a: `资料写到次数的有 ${rows.filter((r: any) => /一次/.test(r.limit || '')).length} 家：${rows.filter((r: any) => /一次/.test(r.limit || '')).map((r: any) => `${r.brand}（${r.limit}）`).join('、')}。其余各家没有写次数。写了只限新用户或首单的，第二单起也用不了。续费要多付多少见<a href="/reading/renewal-vs-first-order/">续费与首购的价格差</a>。` },
+];
+---
+<Article path="/reading/coupon-fine-print/" art="study" artAlt="书案上摊开的书与一瓶红梅" faq={faq}
+  lede={`${N} 家机场都有优惠码，折扣从 ${Math.round(coupon.discount.min * 10)} 折到 ${Math.round(coupon.discount.max * 10)} 折。机场优惠码能不能用，要看适用范围：${all.length} 家的码能用在全部常规周期套餐上，${entry.length} 家只对指定的一档有效，${cycle.length} 家限制了付款周期。`}
+  related={['/reading/first-order-vs-yearly/', '/reading/renewal-vs-first-order/', '/reading/monthly-around-20/', '/plans/']}>
+
+  <h2>{N} 家机场优惠码对照</h2>
+  <p class="sub">优惠码和适用范围来自各品牌资料，{verifyRangeText}。实付金额以结算页为准。先按适用范围分组：{SCOPE.all}、{SCOPE.cycle}、{SCOPE.entry}；组内折扣大的在前，再按品牌名。</p>
+  <div class="tbl"><table>
+    <thead><tr><th>品牌</th><th>优惠码</th><th>折扣</th><th>范围归类</th><th>适用（原文）</th><th>不适用（原文）</th></tr></thead>
+    <tbody>{rows.map((r: any) => <tr><th><a href={`${r.url}#coupon`}>{r.brand}</a></th><td><code>{r.code}</code></td><td class="c">{r.discountText}</td><td class="t">{SCOPE[r.scope as keyof typeof SCOPE]}</td><td class="w">{r.applies}</td><td class="w">{r.excludes || '资料未写'}</td></tr>)}</tbody>
+  </table></div>
+  <p>折扣力度：{coupon.byDiscount.map((d: any) => `${d.text}的有 ${d.count} 家`).join('，')}。</p>
+
+  <h2>三种适用范围</h2>
+  <h3>{SCOPE.all}（{all.length} 家）</h3>
+  <p>{nm(all)}。常规周期套餐里买哪一档、选哪个周期都能用。“全部常规周期套餐”不等于全部套餐，年付小包能不能用见下面一节。</p>
+  <h3>{SCOPE.entry}（{entry.length} 家）</h3>
+  <p>{nm(entry)}。{coupon.entryAllLowest ? `这 ${entry.length} 家的码都只对一档有效，而且都是该品牌最低月付的那一档。` : entry.map((r: any) => `${r.brand}（${r.planCount} 档）`).join('、') + '。'}要买中高档位的话，这个码用不上，比价格时直接按原价算。{entryAlsoCycle.length > 0 && `${nm(entryAlsoCycle)}另外还限了付款周期，不适用一栏里写着年付。`}</p>
+  <h3>{SCOPE.cycle}（{cycle.length} 家）</h3>
+  <p>{cycle.map((r: any) => `${r.brand}的原文是“${r.applies}”，月付用不了，想用码第一单至少要买${firstCycle(r)}`).join('；')}。</p>
+
+  <h2>写了限制的 {limited.length} 家</h2>
+  <p class="sub">“限制”一栏的原文照录，顺序同上表。其余 {noLimit.length} 家（{nm(noLimit)}）的资料没有写新用户或次数限制，是否有限制以结算页为准。</p>
+  <div class="tbl"><table>
+    <thead><tr><th>品牌</th><th>限制（原文）</th><th>只限新用户或首单</th></tr></thead>
+    <tbody>{limited.map((r: any) => <tr><th><a href={`${r.url}#coupon`}>{r.brand}</a></th><td class="w">{r.limit}</td><td class="c">{r.newOnly ? '是' : '未写'}</td></tr>)}</tbody>
+  </table></div>
+  <p>写明只限新用户或首单的共 {coupon.newOnly.length} 家。{sx.name}的优惠码是 <code>{sx.coupon.code}</code>，资料提醒不要和客户端识别码混淆，两者只差字母顺序。</p>
+
+  <h2>入门档用码后的价格</h2>
+  <p class="sub">机场优惠用在入门档上实付多少：每家取最低月付的那一档，在能用码的最短周期上算。按用码后的金额从低到高排列，金额相同按品牌名；这一档用不了码的排在最后。</p>
+  <div class="tbl"><table>
+    <thead><tr><th>品牌</th><th>入门档</th><th>可用码的最短周期</th><th class="n">原价</th><th class="n">用码后</th><th class="n">省下</th></tr></thead>
+    <tbody>{coupon.entryRows.map((r: any) => <tr><th><a href={r.url}>{r.brand}</a></th><td class="t">{r.entry}</td><td class="t">{r.exampleCycle ? CYCLES[r.exampleCycle].label : '这一档用不了'}</td><td class="n">{r.exampleCycle ? yuan(r.exampleFull) : '—'}</td><td class="n">{r.exampleCycle ? yuan(r.exampleOff) : '—'}</td><td class="n">{r.exampleCycle ? yuan(round2(r.exampleFull - r.exampleOff)) : '—'}</td></tr>)}</tbody>
+  </table></div>
+  <p>{entryOk.length === N ? `${N} 家的入门档都能用上码` : `${N} 家里有 ${entryOk.length} 家的入门档能用上码`}，其中 {entryMonth.length} 家月付就能用。月付用码省下的是 {yuan(Math.min(...entryMonth.map((r: any) => round2(r.exampleFull - r.exampleOff))))} 到 {yuan(Math.max(...entryMonth.map((r: any) => round2(r.exampleFull - r.exampleOff))))}。这笔钱摊到全年是多少，见<a href="/reading/first-order-vs-yearly/">首月优惠与全年实际支出</a>。</p>
+
+  <h2>年付小包和流量包能不能用码</h2>
+  <ul>
+    <li><strong>年付小包。</strong>{pack.total} 家有年付小包。资料点名列为不适用的 {pack.excluded.length} 家；码的适用范围里本来就没有它的 {pack.outOfScope.length} 家（{nm(pack.outOfScope)}）；写“全部套餐”的 {pack.all.length} 家（{nm(pack.all)}）。</li>
+    <li><strong>不限时流量包。</strong>{noExpiry.brandsWith.length} 家有流量包。资料点名列为不适用的 {noExpiry.coupon.excluded.length} 家（{nm(noExpiry.coupon.excluded)}）；适用范围里没有它的 {noExpiry.coupon.outOfScope.length} 家；写“全部套餐”的 {noExpiry.coupon.all.length} 家（{nm(noExpiry.coupon.all)}）。</li>
+  </ul>
+  <p>写“全部套餐”的品牌，小包和流量包实际能不能打折，也以结算页为准。</p>
+</Article>

@@ -1,0 +1,450 @@
+---
+import Base from '../../layouts/Base.astro';
+import Logo from '../../components/Logo.astro';
+import Buy from '../../components/Buy.astro';
+import Faq from '../../components/Faq.astro';
+import Disclosure from '../../components/Disclosure.astro';
+import SpeedBlock from '../../components/SpeedBlock.astro';
+import { brands, bySlug, yuan, round2, round3, CYCLES, CYCLE_ORDER, couponApplies, firstOrderPrice, refundClass, trialClass, REFUND_LABEL, TRIAL_LABEL, priceStanding, checkScore, STATS_DATE } from '../../lib/data.mjs';
+import { page, pageByPath } from '../../lib/registry.mjs';
+import { editorial } from '../../data/editorial.mjs';
+import { regularPlans, limitedPlans, couponCoverage, planSummary, priceStandingNote, samePricePeers, peersHeading, ladderTwins, firstVsSecondYear, upgradeSteps, cycleRatios, yearlySummary, yearlyHeading, speedSummary, checkDetail, rareFacts, cycleResetKnown, rulesNote, unlockRecords, unlockNotSpeed, todoList, detailOrder, groupTierDiffs, lineSummaryLong, zh, zhGap, PRICE_BAND } from '../../lib/brandview.mjs';
+// 「便宜机场」一文里月付不超过 20 元的那几家：用文章自己的那份结果，不在这里另写阈值
+import { cheap } from '../../lib/articleview.mjs';
+// D22：页面上只显示资料核对日期（verifiedDate）。导入脚本在锁文件里记的是本站导入资料的日期，不在页面上显示。
+
+export function getStaticPaths() {
+  return brands.map((b) => ({ params: { slug: b.slug } }));
+}
+const b = bySlug[Astro.params.slug!];
+const p = page(b.url);
+const ed = editorial[b.slug];
+if (!ed) throw new Error('缺少编辑内容：' + b.slug);
+const N = brands.length;
+// 链到别的页面时，链接文字一律取登记表里那一页现在的 H1，不在这里写死
+const h = (path: string) => page(path).h1;
+
+const reg = regularPlans(b);
+const lim = limitedPlans(b);
+const cycles = CYCLE_ORDER.filter((c) => b.plans.cycle.some((x: any) => x.prices[c]));
+const cs = checkScore(b);
+const checks = checkDetail(b);
+const cov = couponCoverage(b);
+const standing = priceStanding(b);
+const standingNote = priceStandingNote(b);
+const rare = rareFacts(b);
+const peers = samePricePeers(b);
+const twin = ladderTwins(b);
+const steps = upgradeSteps(b);
+const ratios = cycleRatios(b);
+const fy = firstVsSecondYear(b);
+const sp = speedSummary(b);
+const todo = todoList(b);
+const unlock = unlockRecords(b);
+const order = detailOrder(b);
+const refund = refundClass(b);
+const trial = trialClass(b);
+const entry = b.plans.cycle.find((x: any) => x.name === b.minMonth.plan)!;
+const firstCycle = couponApplies(b, entry.name, 'month') ? 'month' : (cycles.find((c) => couponApplies(b, entry.name, c)) ?? null);
+const couponExample = firstCycle ? { cycle: firstCycle, full: entry.prices[firstCycle], off: firstOrderPrice(b, entry.name, firstCycle) } : null;
+const related = ed.related.map((s: string) => bySlug[s]);
+const faq = ed.faq;
+
+// 同价位对照：H2 带品牌名和本品牌的数；表里只列流量和本品牌不同的几家，流量相同的并成一句带链接的名单（R3）
+const peerDiff = peers.diffRows.filter((r: any) => !r.self);
+const peerPrices = peers.prices.map((x: number) => yuan(x));
+// 「给得最多的是哪一家」不再单写一句：表按流量从多到少排，第一行就是；同一句话原来在十几页上逐字相同
+const peersLead = peers.basis === 'band'
+  ? zh`最低月付和${b.name}相差不超过 ¥${PRICE_BAND} 的有 ${peers.peerCount} 家，${peerPrices.length === 1 ? `月付都是 ${peerPrices[0]}` : `月付在 ${peerPrices[0]} 到 ${peerPrices.at(-1)} 之间`}。`
+  : zh`${N} 家里没有最低月付和${b.name}（${yuan(peers.price)}）相差 ¥${PRICE_BAND} 以内的，最接近的是月付 ${peerPrices.join('、')} 的 ${peers.peerCount} 家。`;
+// 流量相同的几家按月付分组（same 已按月付从低到高排），每组的价格只写一次
+const sameGroups = [...new Set(peers.same.map((r: any) => r.price))].map((price) => ({ price, rows: peers.same.filter((r: any) => r.price === price) }));
+const inCheap = cheap.cost.brands.some((x: any) => x.slug === b.slug);
+// 年付折算：举例一律用入门档（入门档没有年付价时用有年付价的最低一档），「最低 / 最高」按原价的比值比（R4）
+const ys = yearlySummary(b);
+const be = ratios.yearBreakEven;
+const beWho = be.length === reg.length ? `${reg.length} 档` : `有年付价的 ${be.length} 档`;
+const exLead = ys.example ? zh`以${ys.example.plan}（月付 ${yuan(ys.example.month)}）为例：` : '';
+const savedText = (c: any, first: boolean) => (c.saved > 0 ? `${first ? `比逐月付 ${c.span} 个月少` : '少'} ${yuan(c.saved)}` : c.saved < 0 ? `比逐月付 ${c.span} 个月多 ${yuan(-c.saved)}` : `和逐月付 ${c.span} 个月一样`);
+const exCycles = (list: any[]) => list.map((c: any, i: number) => `${c.label} ${yuan(c.price)}，相当于 ${c.ratio} 个月${i === 0 ? '的月付' : ''}，${savedText(c, i === 0)}`).join('；');
+// 舍入到两位后相同的几档并列写出；按原价也完全相同写「都」，只是舍入后相同写「四舍五入后都」
+const tied = (g: any) => (g.plans.length === 1 ? zh`${g.plans[0]}，相当于 ${g.ratio} 个月` : zh`${g.plans.join('、')}这 ${g.plans.length} 档，${g.exact ? '都' : '四舍五入后都'}相当于 ${g.ratio} 个月`);
+const exAll = ys.example ? `${exLead}${exCycles(ys.example.cycles)}。` : '';
+const exYear = ys.example ? `${exLead}${exCycles(ys.example.cycles.filter((c: any) => c.cycle === 'year'))}。` : '';
+const yearNeed = ys.lo ? `年付要用满 ${ys.lo.months[0]} 个月才比逐月付省。` : '';
+const yearlyLead = !ys.lo ? ''
+  : ys.allSame ? `${beWho}的年付${ys.allExact ? '都' : '四舍五入后都'}相当于 ${ys.lo.ratio} 个月的月付，用满 ${ys.lo.months[0]} 个月才比逐月付省。${exYear}其他付款周期的折算见下表。`
+  : ys.lo.months[0] === ys.hi.months[0]
+    ? zh`年付折算最低的是${tied(ys.lo)}的月付；最高的是${tied(ys.hi)}。${be.length === reg.length ? `${reg.length} 档` : `这 ${be.length} 档`}都要用满 ${ys.lo.months[0]} 个月才比逐月付省。`
+    : zh`年付折算最低的是${tied(ys.lo)}的月付，用满 ${ys.lo.months[0]} 个月就比逐月付省；最高的是${tied(ys.hi)}，要用满 ${ys.hi.months[0]} 个月。`;
+const renewText = { once: '优惠码只能用一次。', 'new-only': '优惠码限新用户。', unknown: '资料没有写优惠码是否限新用户，这里按续费不能再用码来算。' }[fy.renew as 'once' | 'new-only' | 'unknown'];
+const trialTag = TRIAL_LABEL[trial];
+// 「每档差多少」的短句：相邻几档差额相同就并在一起，如「150、300、600 GB 这 3 档各低 ¥1，1000 GB 档低 ¥16」
+const tierDiffText = (tiers: any[]) => groupTierDiffs(tiers).map((g: any) => `${g.gbs.join('、')} GB ${g.gbs.length > 1 ? `这 ${g.gbs.length} 档各` : '档'}${g.d === 0 ? '相同' : `${g.d < 0 ? '低' : '高'} ${yuan(Math.abs(g.d))}`}`).join('，');
+const cycleNames = (cs: string[]) => cs.map((c) => CYCLES[c].label).join('、');
+const hasTwins = twin.twins.length > 0 || twin.near.length > 0;
+// 重合档位之外：每月流量相同、月付不同的档，如「驭浪 300 GB 月付 ¥50，暮光加速的标准版、全球云的进阶方案同流量是 ¥40」
+const gbDiffPeers = (g: any) => g.peers.map((o: any) => zh`${o.name}的${o.plan}`).join('、');
+const gbDiffText = (d: any) => zh`${d.mine} ${d.gb} GB 月付 ${yuan(d.month)}，` + d.groups.map((g: any) => zh`${gbDiffPeers(g)}同流量是 ${yuan(g.month)}`).join('，');
+const refundTag ={ yes: 'tag', no: 'tag zhu', ask: 'tag warn' }[refund as 'yes' | 'no' | 'ask'];
+// 协议一行：资料没有单列协议、但「线路特点」里已经写了协议名时不重复输出
+const protocolInFeature = !b.network.protocol && /(VLESS|Shadowsocks|Trojan|Hysteria)/.test(b.network.lineFeature || '');
+
+const LABEL: Record<string, string> = { focus: '看点', rare: '少见之处', checks: '可核对项', plans: '套餐表', pick: '选档', peers: '同价对照', steps: '升档成本', yearly: '年付折算', coupon: '优惠码', rules: '流量规则', client: '客户端', network: '线路协议', media: '流媒体与AI', support: '客服退款', speed: '测速记录', todo: '下单核对', faq: '常见问题' };
+const toc = [...(rare.length ? ['rare'] : []), 'checks', 'plans', 'peers', ...(steps.rows.length ? ['steps'] : []), 'yearly', ...order, ...(todo.length ? ['todo'] : []), 'faq'];
+---
+<Base path={b.url} faq={faq}>
+  {/* 周期套餐表的首列是两到四个字的档名，用不着 .wrapth 默认的 9em；仍然允许换行（长档名、限时标签、档名下的小字） */}
+  <style is:global>
+    #plans .cyc tbody th { min-width: 5em; }
+  </style>
+  <div class="wrap">
+    <header class="page-head">
+      <div class="brandrow">
+        <Logo b={b} size="lg" eager />
+        <div>
+          <h1>{p.h1}</h1>
+          {/* 各项之间输出一个真实的空格：间距靠 CSS 的 gap，没有这个空格时纯文本会连成一串（「…2026 年资料核对于…」） */}
+          <p class="meta meta-line">{b.nameEn && b.nameEn !== b.name && <><span>{b.nameEn}</span>{' '}</>}{b.alias && <><span>{zh`又称${b.alias}`}</span>{' '}</>}<span>成立：{b.founded || '资料未写'}</span>{' '}<span>资料核对于 <time datetime={b.verifiedDate}>{b.verifiedDate}</time></span></p>
+        </div>
+      </div>
+    </header>
+
+    <div class="grid g4 m2">
+      <div class="card"><p class="small">最低月付</p><p class="big">{yuan(b.minMonth.price)}<small> / 月</small></p><p class="small">{b.minMonth.plan}，{b.minMonth.gb} GB。{standing.text}{standingNote && `（${standingNote}）`}。</p></div>
+      <div class="card"><p class="small">最低年付</p><p class="big">{b.minYear ? yuan(b.minYear.price) : '—'}<small> / 年</small></p><p class="small">{b.minYear ? `${b.minYear.name}，每月 ${b.minYear.gb} GB，合每月 ${yuan(round2(b.minYear.price / 12))}。` : '资料里没有年付价。'}</p></div>
+      <div class="card"><p class="small">最大一档</p><p class="big">{b.maxGb.gb} GB<small> / 月</small></p><p class="small">{b.maxGb.plan}，月付 {yuan(b.maxGb.month)}，每 GB {round3(b.maxGb.month / b.maxGb.gb)} 元。</p></div>
+      <div class="card"><p class="small">节点与线路（品牌标注）</p><p class="big">{b.network.nodeCount}{b.network.nodeCountPlus ? '+' : ''}<small> 个节点</small></p><p class="small">{lineSummaryLong(b) ? <>线路见下方「<a href="#network">线路与协议</a>」。</> : b.lineSummary}</p></div>
+    </div>
+    <div class="btnrow"><Buy b={b} /><a class="btn" href={`/compare/#a=${b.slug}`}>{zh`拿${b.name}和别家并排对比`}</a><a class="btn" href={`/calculator/#b=${b.slug}`}>{zh`算${b.name}的月付和年付`}</a></div>
+    <aside aria-label="利益披露"><Disclosure short ownOrder /></aside>
+
+    <nav aria-label="本页目录">
+      <ul class="chips">{toc.map((id) => <li><a href={`#${id}`}>{LABEL[id]}</a></li>)}</ul>
+    </nav>
+
+    <section id="focus" class="prose">
+      <h2>这家的看点</h2>
+      <p>{ed.focus}</p>
+      <div class="grid g2">
+        <div class="card"><h3>适合</h3><ul>{ed.fit.map((x: string) => <li>{x}</li>)}</ul></div>
+        <div class="card"><h3>不适合</h3><ul>{ed.unfit.map((x: string) => <li>{x}</li>)}</ul></div>
+      </div>
+    </section>
+
+    {rare.length > 0 && (
+      <section id="rare" class="prose">
+        <h2>{N} 家里少见的 {rare.length} 处</h2>
+        <ul class="linklist">
+          {rare.map((f: any) => (
+            <li>{f.text}{f.bare ? '。' : f.only ? `：${N} 家里只有这一家。` : <>：{N} 家里有 {f.count} 家，另{f.others.length === 1 ? '一' : '两'}家是{zhGap('是', f.others[0].name)}{f.others.map((o: any, i: number) => <>{i > 0 && '、'}<a href={o.url}>{o.name}</a></>)}。</>}</li>
+          ))}
+        </ul>
+      </section>
+    )}
+
+    <section id="checks" class="prose">
+      <h2>{b.name}怎么样：{cs.total} 个可核对项满足 {cs.ok} 项</h2>
+      <p class="sub">可核对项只数资料里写了哪几项，不代表服务好坏，推荐顺序也不按它排。</p>
+      <div class="tbl"><table class="wrapth">
+        <caption>{zh`✓ 满足，✗ 未满足。右列是${b.name}资料里的原话或数字`}</caption>
+        <thead><tr><th>可核对项</th><th>结果</th><th>资料怎么写</th></tr></thead>
+        <tbody>{checks.map((c: any) => <tr><th>{c.label}</th><td class="c"><span aria-label={c.ok ? '满足' : '未满足'}>{c.ok ? '✓' : '✗'}</span></td><td class="t">{c.detail}</td></tr>)}</tbody>
+      </table></div>
+      <div class="tbl"><table class="kv">
+        <caption>这页资料的来源与日期</caption>
+        <tbody>
+          <tr><th>核实依据</th><td>{b.verifyBasis}{b.verifyScope && `；${b.verifyScope}`}</td></tr>
+          <tr><th>资料核对</th><td><time datetime={b.verifiedDate}>{b.verifiedDate}</time></td></tr>
+          <tr><th>资料更新</th><td><time datetime={b.updatedDate}>{b.updatedDate}</time>（品牌资料自己标注的日期）</td></tr>
+          <tr><th>页面更新</th><td><time datetime={p.updated}>{p.updated}</time></td></tr>
+        </tbody>
+      </table></div>
+      <p class="small"><a href="/method/#checks">七个可核对项的判定标准</a></p>
+    </section>
+
+    <section id="plans">
+      <h2>{b.name}套餐：{planSummary(b)}</h2>
+      <div class="tbl"><table class="wrapth cyc">
+        <caption>周期套餐（{reg.length} 档{lim.length > 0 && `，另有 ${lim.length} 档限时`}）。金额为资料所列原价，单位人民币</caption>
+        <thead><tr><th>套餐</th><th class="n">每月流量</th>{cycles.map((c) => <th class="n">{CYCLES[c].label}</th>)}<th class="n">月付每 GB</th></tr></thead>
+        <tbody>
+          {b.plans.cycle.map((x: any) => (
+            <tr>
+              <th>{x.name}{x.limited && <> <span class="tag warn">限时</span></>}{x.qualifier && <small><br />{x.qualifier}</small>}</th>
+              <td class="n">{x.gb} GB</td>
+              {cycles.map((c) => <td class="n">{x.prices[c] ? yuan(x.prices[c]) : '—'}</td>)}
+              <td class="n">{round3(x.prices.month / x.gb)} 元</td>
+            </tr>
+          ))}
+        </tbody>
+      </table></div>
+      {b.plans.longNotes.length > 0 && <p class="small">长周期说明（资料原文）：{b.plans.longNotes.join('；')}</p>}
+
+      {b.plans.annualPack.length > 0 && (
+        <div class="tbl"><table class="wrapth">
+          <caption>年付小包（只能按年付款）</caption>
+          <thead><tr><th>套餐</th><th class="n">每月流量</th><th class="n">年付</th><th class="n">合每月</th><th class="n">每 GB</th></tr></thead>
+          <tbody>{b.plans.annualPack.map((x: any) => <tr><th>{x.name}{[x.qualifier || x.nameNote, x.note].filter(Boolean).map((t: string) => <small><br />{t}</small>)}</th><td class="n">{x.gb} GB</td><td class="n">{yuan(x.yearPrice)}</td><td class="n">{yuan(round2(x.yearPrice / 12))}</td><td class="n">{round3(x.yearPrice / 12 / x.gb)} 元</td></tr>)}</tbody>
+        </table></div>
+      )}
+      {b.plans.unlimited.length > 0 && (
+        <div class="tbl"><table class="wrapth">
+          <caption>不限时流量包（流量不过期，用完为止）</caption>
+          <thead><tr><th>流量包</th><th class="n">流量</th><th class="n">价格</th><th class="n">每 GB</th></tr></thead>
+          <tbody>{b.plans.unlimited.map((x: any) => <tr><th>{x.name}{x.note && <small><br />{x.note}</small>}</th><td class="n">{x.gb} GB</td><td class="n">{yuan(x.price)}</td><td class="n">{round3(x.price / x.gb)} 元</td></tr>)}</tbody>
+        </table></div>
+      )}
+      {b.plans.dedicated.length > 0 && (
+        <div class="tbl"><table class="wrapth">
+          <caption>独享与定制线路</caption>
+          <thead><tr><th>方案</th><th class="n">每月流量</th><th class="n">月付</th></tr></thead>
+          <tbody>{b.plans.dedicated.map((x: any) => <tr><th>{x.name}{[x.qualifier, x.note].filter(Boolean).map((t: string) => <small><br />{t}</small>)}</th><td class="n">{x.gb ? x.gb + ' GB' : '资料未写'}</td><td class="n">{yuan(x.monthPrice)}</td></tr>)}</tbody>
+        </table></div>
+      )}
+    </section>
+
+    <section id="pick" class="prose">
+      <h2>怎么选档</h2>
+      <p>{ed.pick}</p>
+    </section>
+
+    <section id="peers">
+      <h2>{peersHeading(b)}</h2>
+      <p>{peersLead}</p>
+      {peers.same.length > 0 && (
+        <p>{zh`入门档和${b.name}一样是 ${peers.gb} GB 的有 ${peers.same.length} 家：`}{sameGroups.map((g: any, k: number) => <>{k > 0 && '，'}{g.rows.map((r: any, i: number) => <>{i > 0 && '、'}<a href={r.url}>{r.name}</a>{r.limited && `（${r.limitedNote}）`}</>)}（月付{g.rows.length > 1 && '都是'} {yuan(g.price)}）</>)}。</p>
+      )}
+      {peerDiff.length > 0 && (
+        <div class="tbl pin"><table>
+          <caption>{peers.same.length > 0 && zh`只列入门档流量和${b.name}不一样的 ${peerDiff.length} 家，`}按入门档每月流量从多到少排，流量相同按月付从低到高；{zh`流量下面的小字是和${b.name}比`}。付款周期只数这一档列了金额的；可核对项只数资料写了几项，不代表好坏</caption>
+          <thead><tr><th>品牌</th><th class="n">月付</th><th class="n">每月流量</th><th>这一档的付款周期</th><th>优惠码</th><th class="n">可核对项</th></tr></thead>
+          <tbody>
+            {peers.diffRows.map((r: any) => (
+              <tr class={r.self ? 'hl' : undefined}>
+                <th>{r.self ? <>{r.name}<small>（本页）</small></> : <a href={r.url}>{r.name}</a>}</th>
+                <td class="n">{yuan(r.price)}{r.limited && <small><br />另有限时档<br />{yuan(r.limited.month)}／{r.limited.gb} GB</small>}</td>
+                <td class="n">{r.gb} GB{!r.self && <small><br />{r.dGb > 0 ? `多 ${r.dGb} GB` : `少 ${-r.dGb} GB`}</small>}</td>
+                <td class="t">{r.cycles} 种：{r.cycleText}{r.notedCycles.length > 0 && <small><br />资料另写{r.notedCycles.join('、')}，未列金额</small>}</td>
+                <td class="t">{r.couponText}</td>
+                <td class="n">{r.checkOk}/{r.checkTotal}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table></div>
+      )}
+      {hasTwins && (
+        <>
+          <h3>和别家重合的档位</h3>
+          {twin.twins.map((t: any) => (
+            <p>和{zhGap('和', t.name)}<a href={t.url}>{t.name}</a>{zhGap(t.name, '有')}有 {t.shared.length} 档每月流量、月付都相同：{t.shared.map((s: any) => zh`${s.mine}对${s.theirs}（${s.gb} GB，月付 ${yuan(s.month)}）`).join('、')}。{t.rows.length > 0 && `另有 ${t.rows.length} 档${cycleNames(t.rows[0].cycles)}的价格都相同、每月流量不同：${t.rows.map((r: any) => zh`${r.mine} ${r.gb} GB，${r.theirs} ${r.theirGb} GB（月付 ${yuan(r.month)}）`).join('；')}。`}</p>
+          ))}
+          {twin.gbDiffs.length > 0 && (
+            <p>每月流量相同、月付不同的有 {twin.gbDiffs.length} 档：{twin.gbDiffs.map(gbDiffText).join('；')}。</p>
+          )}
+          {twin.diffs.length > 0 && (
+            <div class="tbl pin"><table>
+              <caption>{twin.twins.length === 1 ? '两家' : '三家'}资料里不一样的几项（逐档价格见各自的套餐表）</caption>
+              <thead><tr><th>项目</th><th>{b.name}</th>{twin.twins.map((t: any) => <th>{t.name}</th>)}</tr></thead>
+              <tbody>{twin.diffs.map((d: any) => <tr><th>{d.field}</th><td class="t">{d.self}</td>{d.peers.map((v: string) => <td class="t">{v}</td>)}</tr>)}</tbody>
+            </table></div>
+          )}
+          {twin.near.map((n: any) => (
+            <p>和{zhGap('和', n.peers[0].name)}{n.peers.map((o: any, i: number) => <>{i > 0 && '、'}<a href={o.url}>{o.name}</a></>)}{zhGap(n.peers.at(-1).name, '相')}相比，{n.kind === 'gb'
+              ? zh`${n.tiers.length} 档的每月流量相同、月付不同。${b.name}的 ${tierDiffText(n.tiers)}。`
+              : `有 ${n.tiers.length} 档${cycleNames(n.tiers[0].cycles)}的价格都相同、每月流量不同：${n.tiers.map((r: any) => zh`${r.mine} ${r.gb} GB，对方 ${r.theirGb} GB（月付 ${yuan(r.month)}）`).join('；')}。`}</p>
+          ))}
+        </>
+      )}
+      <p class="small"><a href="/reading/same-price-traffic/">{h('/reading/same-price-traffic/')}</a>{inCheap && <>　<a href="/reading/monthly-around-20/">{h('/reading/monthly-around-20/')}</a></>}</p>
+    </section>
+
+    {steps.rows.length > 0 && (
+      <section id="steps" class="prose">
+        <h2>{zh`${b.name}升一档，每多 1 GB 多少钱`}</h2>
+        <p>
+          {steps.rows.length === 1
+            ? zh`常规档只有两档，升档只有一步：从${steps.rows[0].lower}到${steps.rows[0].upper}，每月多付 ${yuan(steps.rows[0].dPrice)}、多 ${steps.rows[0].dGb} GB，合每多 1 GB ${steps.rows[0].perGb} 元。`
+            : zh`每多 1 GB 加价最少的是从${steps.cheapest.map((r: any) => zh`${r.lower}升到${r.upper}`).join('、')}：${steps.cheapest[0].perGb} 元。`}
+          {steps.aboveOwn.map((r: any) => (r.closeCall
+            ? zh`从${r.lower}升到${r.upper}，多出的每 GB 和${r.lower}自身的每 GB 四舍五入后都是 ${r.perGb} 元；按原价算升档这一侧略高，多出的 ${r.dGb} GB 用满也抵不平。`
+            : zh`从${r.lower}升到${r.upper}，多出的每 GB 要 ${r.perGb} 元，高于${r.lower}自身的每 GB ${r.lowerPerGb} 元，多出的 ${r.dGb} GB 用满也抵不平。`)).join('')}
+          {steps.aboveOwn.length > 0 && '抵不平的意思是：多付的钱摊到多出的流量上，每 GB 比低一档自己的单价还高，升档买到的只是更多的流量。'}
+        </p>
+        {steps.rows.length > 1 && (
+          <div class="tbl"><table class="wrapth">
+            <caption>相邻两档的月付差价除以多出的流量</caption>
+            <thead><tr><th>从哪档升到哪档</th><th class="n">每多 1 GB</th><th class="n">低档每 GB</th></tr></thead>
+            <tbody>{steps.rows.map((r: any) => <tr><th>{r.lower} → {r.upper}<small><br />每月多付 {yuan(r.dPrice)}，多 {r.dGb} GB</small></th><td class="n">{r.perGb} 元</td><td class="n">{r.lowerPerGb} 元</td></tr>)}</tbody>
+          </table></div>
+        )}
+        {steps.skipped.map((k: any) => <p>{k.bigger
+          ? zh`${k.plan}（${k.gb} GB，月付 ${yuan(k.month)}）没有列入：${k.bigger.plan}的流量不比它少（${k.bigger.gb} GB），月付还更低（${yuan(k.bigger.month)}），它不在「多付钱换更多流量」的顺序里。`
+          : zh`${k.plan}（${k.gb} GB，月付 ${yuan(k.month)}）没有列入：按流量排下来，它和相邻的档不是「流量更多、月付更高」的关系。`}</p>)}
+        <p class="small"><a href="/reading/one-more-gb/">{h('/reading/one-more-gb/')}</a></p>
+      </section>
+    )}
+
+    <section id="yearly" class="prose">
+      <h2>{yearlyHeading(b)}</h2>
+      {ratios.uniform ? (
+        <p>{`${reg.length} 档各付款周期的折算都相同。${exAll}${yearNeed}`}</p>
+      ) : ratios.compact ? (
+        <p>{`${reg.length} 档都有年付价，折算相同。${exYear}${yearNeed}` + ratios.sparse.map((x: any) => zh`只有${x.plans.join('、')}有${CYCLES[x.cycle].label}价，相当于 ${x.value} 个月的月付。`).join('')}</p>
+      ) : (
+        <>
+          {yearlyLead && <p>{yearlyLead}</p>}
+          <div class="tbl"><table class="wrapth">
+            <caption>各付款周期的钱相当于几个月的月付（单位：月）；最后一列是年付要用满几个月才比逐月付省</caption>
+            <thead><tr><th>套餐</th>{ratios.cycles.map((c: string) => <th class="n">{CYCLES[c].label}</th>)}<th class="n">用满</th></tr></thead>
+            <tbody>
+              {ratios.rows.map((r: any) => {
+                const y = be.find((x: any) => x.plan === r.plan);
+                return <tr><th>{r.plan}<small><br />月付 {yuan(r.month)}</small></th>{ratios.cycles.map((c: string) => <td class="n">{r.ratios[c] != null ? r.ratios[c] : '—'}</td>)}<td class="n">{y ? y.months : '—'}</td></tr>;
+              })}
+            </tbody>
+          </table></div>
+          {ratios.monthOnly.length > 0 && <p>{zh`${ratios.monthOnly.join('、')}只列了月付价。`}</p>}
+        </>
+      )}
+      <h3 id="firstyear">首年用码，次年原价</h3>
+      {fy.status === 'ok' && (
+        <>
+          <p>{zh`${fy.usable[0].plan}年付 ${yuan(fy.usable[0].year)}，首单用 ${fy.code} 后 ${yuan(fy.usable[0].first)}，次年不用码要多付 ${yuan(fy.usable[0].saved)}。`}{renewText}{fy.noYearPlans.length > 0 && zh`${fy.noYearPlans.join('、')}没有年付价。`}</p>
+          {fy.rows.length > 1 && (
+            <div class="tbl"><table class="wrapth">
+              <caption>年付价：首单用 {fy.code}（{fy.discount}）与不用码</caption>
+              <thead><tr><th>套餐</th><th class="n">首年用码</th><th class="n">次年原价</th><th class="n">相差</th></tr></thead>
+              <tbody>{fy.rows.map((r: any) => <tr><th>{r.plan}</th><td class="n">{r.applies ? yuan(r.first) : '不能用码'}</td><td class="n">{yuan(r.year)}</td><td class="n">{r.applies ? yuan(r.saved) : '—'}</td></tr>)}</tbody>
+            </table></div>
+          )}
+        </>
+      )}
+      {fy.status === 'cycle-excluded' && <p>{zh`优惠码 ${fy.code} 不能用于年付，${b.name}的年付首年和次年都是原价。`}</p>}
+      {fy.status === 'plan-excluded' && <p>{zh`能用优惠码 ${fy.code} 的档位没有年付价，${b.name}的年付首年和次年都是原价。`}</p>}
+      {fy.status === 'no-year' && <p>资料里没有年付价。</p>}
+      <p class="small"><a href={`/calculator/#b=${b.slug}`}>{zh`按自己的使用月数算${b.name}的月付和年付`}</a>　<a href="/reading/annual-stop-early/">{h('/reading/annual-stop-early/')}</a>　<a href="/reading/renewal-vs-first-order/">{h('/reading/renewal-vs-first-order/')}</a>　<a href="/2027/">2027 机场推荐</a></p>
+    </section>
+
+    {order.map((id: string) => (
+      <>
+        {id === 'coupon' && (
+          <section id="coupon" class="prose">
+            <h2>{b.name}优惠码 {b.coupon.code}：{cov.discount}，{cov.short}</h2>
+            <div class="tbl"><table class="kv"><tbody>
+              <tr><th>优惠码</th><td><code>{b.coupon.code}</code></td></tr>
+              <tr><th>折扣</th><td>{b.coupon.discountText}</td></tr>
+              <tr><th>适用套餐</th><td>{b.coupon.applies}</td></tr>
+              <tr><th>不适用</th><td>{b.coupon.excludes || '资料未写'}</td></tr>
+              <tr><th>使用限制</th><td>{b.coupon.limit || '资料未写明是否限新用户'}</td></tr>
+              {couponExample && <tr><th>举例</th><td>{zh`${entry.name}${CYCLES[couponExample.cycle].label}原价 ${yuan(couponExample.full)}，用码后约 ${yuan(couponExample.off)}，以结算页显示为准`}</td></tr>}
+            </tbody></table></div>
+            <p class="small"><a href="/reading/coupon-fine-print/">{h('/reading/coupon-fine-print/')}</a></p>
+          </section>
+        )}
+        {id === 'rules' && (
+          <section id="rules" class="prose">
+            <h2>流量规则</h2>
+            <p class="sub">{rulesNote(b)}</p>
+            <ul>
+              {b.rules.map((r: string) => <li>{r}</li>)}
+              {!cycleResetKnown(b) && <li>周期套餐的重置与结转规则资料未写。</li>}
+            </ul>
+          </section>
+        )}
+        {id === 'client' && (
+          <section id="client" class="prose">
+            <h2>设备与客户端</h2>
+            <div class="tbl"><table class="kv"><tbody>
+              <tr><th>设备数</th><td>{b.client.devices}</td></tr>
+              <tr><th>支持系统</th><td>{b.client.systems}</td></tr>
+              {b.client.other && <tr><th>其他设备</th><td>电视盒子、软路由等：{b.client.other}</td></tr>}
+              <tr><th>Clash / 小火箭</th><td>{b.client.thirdParty}。{b.client.subscription}</td></tr>
+              {b.client.download && <tr><th>下载渠道</th><td>{b.client.download}</td></tr>}
+            </tbody></table></div>
+            <p class="small"><a href="/clash/">{h('/clash/')}</a>　<a href="/clash/airports/">{h('/clash/airports/')}</a>　<a href="/shadowrocket/airports/">{h('/shadowrocket/airports/')}</a>　<a href="/clients/">{h('/clients/')}</a></p>
+          </section>
+        )}
+        {id === 'network' && (
+          <section id="network" class="prose">
+            <h2>线路与协议</h2>
+            <div class="tbl"><table class="kv">
+              <caption>品牌自己的标注，本站没有独立验证</caption>
+              <tbody>
+                <tr><th>节点地区</th><td>{b.network.regionsText}</td></tr>
+                {b.network.perRegion && <tr><th>各地区节点数</th><td>{b.network.perRegion}</td></tr>}
+                {b.network.perRegionLines.length > 0 && <tr><th>各地区线路</th><td>{b.network.perRegionLines.join('；')}</td></tr>}
+                {b.lineSummaryFrom === 'lineType' && <tr><th>线路类型</th><td>{b.lineSummary}</td></tr>}
+                {b.lineSummaryFrom === 'none' && <tr><th>线路类型</th><td>资料未写</td></tr>}
+                {b.network.lineFeature && <tr><th>线路特点</th><td>{b.network.lineFeature}</td></tr>}
+                {b.network.protocol ? <tr><th>协议</th><td>{b.network.protocol}</td></tr> : !protocolInFeature && <tr><th>协议</th><td>资料未写</td></tr>}
+                <tr><th>倍率</th><td>{b.network.multiplier}</td></tr>
+                {b.network.extra.map((e: string) => <tr><th>{e.split('：')[0]}</th><td>{e.split('：').slice(1).join('：')}</td></tr>)}
+              </tbody>
+            </table></div>
+            <p class="small"><a href="/reading/line-types/">{h('/reading/line-types/')}</a>　<a href="/reading/rate-multiplier-traffic/">{h('/reading/rate-multiplier-traffic/')}</a></p>
+          </section>
+        )}
+        {id === 'media' && (
+          <section id="media" class="prose">
+            <h2>流媒体与 AI</h2>
+            <div class="tbl"><table class="kv">
+              <caption>品牌自己列出的支持范围，不是本站的检测结果</caption>
+              <tbody>
+                {b.media.streaming && <tr><th>流媒体</th><td>{b.media.streaming}</td></tr>}
+                {b.media.ai && <tr><th>AI 工具</th><td>{b.media.ai}</td></tr>}
+                {b.media.social && <tr><th>跨境与社交</th><td>{b.media.social}</td></tr>}
+                {b.media.ipNote && <tr><th>IP 说明</th><td>品牌称「{b.media.ipNote}」</td></tr>}
+              </tbody>
+            </table></div>
+            {unlock.length > 0 && <><h3>资料里的检测记录</h3>{unlockNotSpeed(b) && <p>{zh`以下是连通性检测，只说明当时能打开，不是测速；${b.name}目前没有测速记录。`}</p>}<ul>{unlock.map((t: any) => <li>{t.text}{t.undated && '（资料未写日期和节点）'}</li>)}</ul></>}
+          </section>
+        )}
+        {id === 'support' && (
+          <section id="support" class="prose">
+            <h2>客服、退款与付款</h2>
+            <div class="tbl"><table class="kv"><tbody>
+              <tr><th>客服渠道</th><td>{b.support.channels}</td></tr>
+              <tr><th>客服时间</th><td>{b.support.hours || '资料未写'}</td></tr>
+              <tr><th>退款</th><td>{b.support.refund} <span class={refundTag}>{REFUND_LABEL[refund]}</span></td></tr>
+              <tr><th>试用</th><td>{b.support.trial}{trialTag !== b.support.trial && <> <span class={trial === 'no' ? 'tag zhu' : 'tag warn'}>{trialTag}</span></>}</td></tr>
+              <tr><th>付款方式</th><td>{b.support.payment}{b.support.paymentNote && `。${b.support.paymentNote}`}</td></tr>
+              {b.officialSite && <tr><th>官网</th><td>{b.officialSite.replace(/^https?:\/\//, '')}</td></tr>}
+            </tbody></table></div>
+            <p class="small"><a href="/reading/refund-and-trial/">{h('/reading/refund-and-trial/')}</a></p>
+          </section>
+        )}
+        {id === 'speed' && (
+          <section id="speed" class="prose">
+            <h2>{zh`${b.name}测速记录：${sp.count} 条`}</h2>
+            <p>{b.name}测评能引用的实测读数{sp.count === 1 ? '只有这一条' : `有 ${sp.count} 条`}，最近一次距统计基准日 {STATS_DATE} {sp.ageDays} 天{!sp.recent && `，已经超过 ${sp.recentDays} 天`}。{new Set(sp.items.map((i: any) => i.type)).size > 1 && '几条记录的日期和口径不同，读数不能互相比较。'}</p>
+            <ul>{sp.items.map((i: any) => <li>{i.dateText}，{i.label}：{i.headline}。</li>)}</ul>
+            <SpeedBlock b={b} />
+            <p class="small"><a href={`/samples/#${b.slug}`}>{h('/samples/')}</a>　<a href="/method/#evidence">测速证据怎么分级</a></p>
+          </section>
+        )}
+      </>
+    ))}
+
+    {todo.length > 0 && (
+      <section id="todo" class="prose">
+        <h2>下单前核对这 {todo.length} 件事</h2>
+        <ol>{todo.map((t: any) => <li id={t.anchor}>{t.text}</li>)}</ol>
+        <div class="btns"><Buy b={b} /></div>
+      </section>
+    )}
+
+    <div class="prose">
+      <Faq items={faq} title={zh`${b.name}常见问题`} />
+
+      <aside class="related">
+        <h2>相关品牌与文章</h2>
+        <ul class="linklist">
+          {related.map((r: any) => <li><a href={r.url}>{r.name}</a>：月付 {yuan(r.minMonth.price)} 起，每月 {r.minMonth.gb} GB。<a href={`/compare/#a=${b.slug}&b=${r.slug}`}>{zh`${r.name}与${b.name}并排对比`}</a></li>)}
+          {ed.articles.map((a: string) => { const x = pageByPath[a]; if (!x) throw new Error('未登记文章：' + a); return <li><a href={x.path}>{x.title}</a></li>; })}
+          <li>返回<a href="/plans/">{h('/plans/')}</a></li>
+        </ul>
+      </aside>
+    </div>
+  </div>
+</Base>

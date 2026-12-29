@@ -1,0 +1,100 @@
+---
+// 「性价比机场 / 性价比机场推荐」的落地页，也是全站「性价比」定义所在的页面。
+// 月付 20 元以内的档位清单不在这里重复，只写一句话链到 /reading/monthly-around-20/。
+import Article from '../../layouts/Article.astro';
+import { yuan } from '../../lib/data.mjs';
+import { N, value, BUDGETS, cheap, CHEAP_LINE, upgrade, shareText } from '../../lib/articleview.mjs';
+
+const B = BUDGETS;
+const offerName = (o: any) => `${o.brand}${o.plan}`;
+const top = value.perGbTop;
+const topMinPrice = Math.min(...top.map((o) => o.price));
+const perGbBest = top.filter((o) => o.perGb === value.perGb.min);
+const groupRows = value.sameGroups.reduce((n, g) => n + g.rows.length, 0);
+const ladder = value.ladder;
+const trend = value.trend;
+// ¥25 一列里月付不超过 20 元的档位数：这几档在便宜机场页另有退款、测速和首单用码价，这里只比流量和每 GB
+const cheapInFirstCol = value.ranked[0].filter((r: any) => r.price <= CHEAP_LINE).length;
+// 每 GB 最高的那一档单独交代：它若是资料单独标了线路的特殊档，不能不加说明地当成常规档的价格上限
+const hi = value.perGbHigh;
+const hiCount = hi.offers.length === 1 ? '一档' : ` ${hi.offers.length} 档`;
+const hiNames = hi.offers.map((o: any) => `${offerName(o)}（${o.gb} GB，${yuan(o.price)}）`).join('、');
+const hiLine = [...new Set(hi.offers.map((o: any) => o.lineNote).filter(Boolean))].join('、');
+const faq = [
+  { q: '高性价比机场是哪几家？', a: `没有一个不分预算的答案。按每 GB 算，全部 ${value.offerCount} 档里最低的是${perGbBest.map(offerName).join('、')}，${value.perGb.min} 元，但它月付 ${yuan(perGbBest[0].price)}。每 GB 最低的 ${top.length} 档月付都在 ${yuan(topMinPrice)} 以上。预算只有 25 元时，每 GB 最低的是${value.topPerGb[0].filter((o) => o.perGb === value.topPerGb[0][0].perGb).map(offerName).join('、')}，${value.topPerGb[0][0].perGb} 元。先定预算，再看那一格。` },
+  { q: '用不完的流量不结转，还能按每 GB 比性价比吗？', a: `能比，但每 GB 的价格只对用得掉的流量成立。${N} 家里有 ${upgrade.noCarry.length} 家的资料写明未用完的流量不结转到下月，用不掉的当月作废；其余各家的写法见品牌页的流量规则。先估出自己的月用量，再在够用的档位里比每 GB 的价格，顺序不要反。` },
+  { q: '为什么主指标用原价，不用优惠码折后价？', a: `优惠码只管第一单，各家适用范围也不同。原价是每个月都要付的价格，拿它比才不会失真。首单用码的影响单独算成“首年用码后每 GB”一列，放在每 GB 最低的那张表里；逐家的码见<a href="/reading/coupon-fine-print/">机场优惠码的适用范围</a>。` },
+  { q: '每 GB 的价格一样时怎么选？', a: `本站不替你挑。月付和流量都相同的有 ${value.sameGroups.length} 组，上面“同价同量”一表把年付价、首年用码后的年付价、可核对项和最近一次测速列在一起。想并排看两家，用<a href="/compare/">机场套餐对比</a>。` },
+];
+---
+<Article path="/reading/same-price-traffic/" art="pine" artAlt="云海上的山崖古松与红日" faq={faq}
+  lede={`这份性价比机场推荐先把算法摆出来：本站说的性价比，就是每 GB 多少钱，用常规档月付原价除以每月流量。${N} 家机场 ${value.offerCount} 档常规月付套餐，每 GB 最低 ${value.perGb.min} 元，${hi.restCount} 档不超过 ${hi.restMax} 元，最高的${hiCount}是 ${hi.max} 元。预算从每月 ${B[0]} 元加到 ${B[1]} 元，三档预算内都有档位的 ${shareText(trend.doubled.length, trend.full.length, '', '家')}买到的流量至少翻倍；月付和流量都相同、至少有三家的组合有 ${value.sameGroups.length} 组共 ${groupRows} 档，这些档位之间比什么，文中单独列表。`}
+  related={['/reading/monthly-around-20/', '/reading/one-more-gb/', '/reading/coupon-fine-print/', '/plans/']}>
+
+  <h2>性价比机场的性价比怎么算</h2>
+  <p>全站只用一个定义：<strong>每 GB 多少钱 = 常规档月付原价 ÷ 每月流量</strong>。限时档不算，优惠码不算。一共看四个数：</p>
+  <ol>
+    <li><strong>同样的钱给多少流量。</strong>把预算固定在每月 25、50、100 元，逐家找预算内流量最多的一档。</li>
+    <li><strong>每 GB 多少钱。</strong>主指标，{value.offerCount} 档逐档算。</li>
+    <li><strong>首年用码后每 GB 多少钱。</strong>年付首单用优惠码后的金额 ÷ 12 ÷ 每月流量。码用不到这一档年付上的，按年付原价算。</li>
+    <li><strong>可核对项 n / 7。</strong>价格和流量都一样时，看资料里能核对几项。七项是什么见<a href="/method/#checks">核实方法</a>。</li>
+  </ol>
+  <p>{value.offerCount} 档里每 GB 最高的是{hiNames}，{hi.max} 元{hiLine && `，品牌的线路说明把它单独标为 ${hiLine}`}。其余 {hi.restCount} 档不超过 {hi.restMax} 元。看每 GB 的范围时，把最高的这{hiCount}分开看。</p>
+  <p>这四个数都从 {N} 家的价格资料算出，谁都可以照着复算。线路和速度不在算式里：线路名称是品牌自述，测速记录口径不一，放进同一个数会失真。它们分别在<a href="/reading/line-types/">机场线路类型怎么区分</a>和<a href="/samples/">机场测速记录</a>里看。</p>
+
+  <h2>同样的钱给多少流量</h2>
+  <p class="sub">每格是该品牌月付不超过预算的常规周期套餐里流量最多的一档，按原价。行序按 ¥{B[0]} 一列的流量从多到少；流量相同的，月付低的在前，再按品牌名。¥{B[0]} 以内没有档位的品牌排在最后。“—”表示这个预算内没有可买的档位。</p>
+  <div class="tbl"><table>
+    <thead><tr><th>品牌</th>{B.map((b) => <th class="n">每月 ¥{b} 以内</th>)}</tr></thead>
+    <tbody>
+      {value.rows.map((r) => (
+        <tr><th><a href={r.url}>{r.brand}</a></th>{r.cols.map((c: any) => <td class="n">{c.gb ? <>{c.gb} GB<small><br />{yuan(c.price)}，{c.perGb} 元/GB</small></> : '—'}</td>)}</tr>
+      ))}
+    </tbody>
+  </table></div>
+  <p>上表 ¥{B[0]} 一列里，月付不超过 {CHEAP_LINE} 元的有 {cheapInFirstCol} 档。月付 {CHEAP_LINE} 元以内的常规档一共 {cheap.under.length} 档，它们的退款条款、测速记录和首单用码价在<a href="/reading/monthly-around-20/">便宜机场推荐</a>里逐档列出，这里只比流量和每 GB。</p>
+
+  <h2>三档预算各自的情况</h2>
+  {B.map((b, i) => (
+    <>
+      <h3>{i === 2 ? `每月 ${b} 元：大流量档位` : `每月 ${b} 元`}</h3>
+      <p>流量最多的三档（并列的都列出）：{value.topGb[i].map((r: any) => `${offerName(r)}（${r.gb} GB，${yuan(r.price)}）`).join('、')}。最少的是{value.leastGb[i].map((r: any) => r.brand).join('、')}，{value.leastGb[i][0].gb} GB。{value.none[i].length > 0 ? `${value.none[i].map((r: any) => r.brand).join('、')}在这个预算内没有月付档位。` : `${N} 家在这个预算内都有可买的档位。`}</p>
+      <p>换成每 GB 来排，预算内最低的三档是：{value.topPerGb[i].map((o: any) => `${offerName(o)}（${o.perGb} 元，${yuan(o.price)}）`).join('、')}。{i === 2 && '找大流量机场推荐的读者，看这一格和下面每 GB 最低的那张表。'}</p>
+    </>
+  ))}
+  <p>两种排法得到的不是同一批档位。下单前先想清楚，要的是预算内流量尽量多，还是单价尽量低。</p>
+
+  <h2>机场每 GB 价格：{value.offerCount} 档里最低的 {top.length} 档</h2>
+  <p class="sub">按每 GB 从低到高排列；每 GB 相同的，月付低的在前，再按品牌名。取前 10 名，并列的一并列出。</p>
+  <div class="tbl"><table>
+    <thead><tr><th>品牌</th><th>套餐</th><th class="n">月付</th><th class="n">每月流量</th><th class="n">每 GB</th><th class="n">首年用码后每 GB</th><th class="n">可核对项</th></tr></thead>
+    <tbody>{top.map((o) => <tr><th><a href={o.url}>{o.brand}</a></th><td class="t">{o.plan}</td><td class="n">{yuan(o.price)}</td><td class="n">{o.gb} GB</td><td class="n">{o.perGb} 元</td><td class="n">{o.firstYearPerGb != null ? `${o.firstYearPerGb} 元` : '没有年付'}</td><td class="n">{o.check.ok} / {o.check.total}</td></tr>)}</tbody>
+  </table></div>
+  <p>这 {top.length} 档的月付都在 {yuan(topMinPrice)} 以上，每月给 {Math.min(...top.map((o) => o.gb))} 到 {Math.max(...top.map((o) => o.gb))} GB。每月用不到这么多流量的人，照这张表买是多花钱：单价低，总价高。</p>
+
+  <h2>同价同量时比什么</h2>
+  <p>月付和每月流量都相同、至少有三家的组合有 {value.sameGroups.length} 组，共 {groupRows} 档。每 GB 一样，本站不在它们之间分先后，只把能核对的差别列出来。</p>
+  <p class="sub">先按月付从低到高分组；组内按年付价从低到高，没有年付的排在组尾，再按品牌名。</p>
+  <div class="tbl"><table>
+    <thead><tr><th>月付与流量</th><th>品牌与套餐</th><th class="n">年付价</th><th class="n">首年用码后年付</th><th class="n">可核对项</th><th>优惠码</th><th>最近一次测速</th></tr></thead>
+    <tbody>
+      {value.sameGroups.map((g) => g.rows.map((r: any, i: number) => (
+        <tr>{i === 0 && <th rowspan={g.rows.length} scope="rowgroup">{yuan(g.price)}<br />{g.gb} GB<small><br />{g.perGb} 元/GB</small></th>}<td class="t"><a href={r.url}>{r.brand}</a> {r.plan}</td><td class="n">{r.year ? yuan(r.year) : '没有年付'}</td><td class="n">{r.yearFirst ? yuan(r.yearFirst) : '—'}</td><td class="n">{r.check.ok} / {r.check.total}</td><td class="t">{r.couponNote}</td><td class="t">{r.speedText}</td></tr>
+      )))}
+    </tbody>
+  </table></div>
+  <p>“首年用码后年付”和“年付价”相同的，是这一档的年付用不了码。</p>
+
+  <h2>预算翻倍，流量翻不翻倍</h2>
+  <p>看同一家的三格。三档预算内都有档位的 {trend.full.length} 家里，预算从 25 元加到 50 元，买到的流量至少翻倍的有 {trend.doubled.length} 家。每 GB 一档比一档低的有 {trend.falling.length} 家；{trend.rising.length > 0 ? `${trend.rising.length} 家至少有一次是预算高了一档，买到的那一档每 GB 反而更高（${trend.rising.map((r: any) => r.brand).join('、')}）` : '没有出现预算高一档、每 GB 反而更高的情况'}。所以不能默认档位越高每 GB 越低，要逐格看。</p>
+  <p>以{ladder[2].brand}为例：{B.map((b, i) => (ladder[i].gb ? `¥${b} 预算买到 ${ladder[i].gb} GB（${ladder[i].perGb} 元/GB）` : `¥${b} 预算内没有档位`)).join('，')}。相邻两档之间每多 1 GB 要多付多少，逐档算在<a href="/reading/one-more-gb/">每月多用 1 GB，要不要升一档</a>。</p>
+  <p>多人共用或几台设备一起用时怎么估用量，见<a href="/vpn/devices/">多设备同时使用怎么选套餐</a>。</p>
+
+  <h2>换成你自己的预算怎么查</h2>
+  <ol>
+    <li>打开<a href="/#filter">首页的筛选表</a>，在“一次最多付”里填你的预算。</li>
+    <li>排序选“流量从多到少”，第一行就是这个预算下流量最多的一档。</li>
+    <li>想看按季、按年付能不能买到更高一档，把付款周期换掉再看“折合每月”一列。</li>
+    <li>选定之后去品牌页核对流量规则和退款条款，再决定。</li>
+  </ol>
+</Article>

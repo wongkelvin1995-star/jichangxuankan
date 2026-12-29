@@ -1,0 +1,143 @@
+---
+import Base from '../layouts/Base.astro';
+import Art from '../components/Art.astro';
+import { speedGroups, stats, verifyRangeText, STATS_DATE, speedAgeDays } from '../lib/data.mjs';
+import { page } from '../lib/registry.mjs';
+import { N, names, speedProviders, coverageRows, miaokoStats, speedHour, speedTimezone, sharedTimezone, regionOf, regionCounts, noSpeed } from '../lib/topicview.mjs';
+import evidence from '../../data/speed-evidence-index.json';
+
+const p = page('/samples/');
+// 链到别的页面时，链接文字取那一页现在的 H1
+const h = (path: string) => page(path).h1;
+const REG = ['香港', '台湾', '日本', '新加坡', '美国'];
+const miaoko = speedGroups.miaoko.map((b) => ({ b, s: b.speed.find((x: any) => x.type === 'brand-miaoko') })).sort((a, c) => (a.s.time < c.s.time ? -1 : 1));
+// 大佬云的读数量级与同组明显不同，单独展示，不与其余并列
+const odd = (m: any) => m.b.slug === 'dalaoyun';
+const main = miaoko.filter((m) => !odd(m));
+const M = miaokoStats(main, REG);
+// 口径一每张测速图里的节点数范围（含单独列出的那一家）
+const chartNodes = { min: Math.min(...miaoko.map((m) => m.s.nodes)), max: Math.max(...miaoko.map((m) => m.s.nodes)) };
+const oldest = [...main].sort((a, c) => (speedAgeDays(c.b) ?? 0) - (speedAgeDays(a.b) ?? 0))[0];
+const latency = speedGroups.latency.map((b) => ({ b, s: b.speed.find((x: any) => x.type === 'client-latency') })).sort((a, c) => (a.s.band < c.s.band ? -1 : 1));
+// 这组截图的时区取自每条记录的资料：都写明且相同时在表头写一次，否则逐条写在格子里，资料没写的不补
+const latencyTz = sharedTimezone(latency.map(({ s }) => s));
+const bandText = (s: any) => (latencyTz || !speedTimezone(s) ? s.band : `${speedTimezone(s)} ${s.band}`);
+// 延迟截图里识别出的节点数少于资料所写节点数的品牌，以及差得最多的地区
+const partial = latency.filter(({ b, s }) => s.nodes < b.network.nodeCount).map(({ b, s }) => {
+  const rc = regionCounts(b).counts;
+  const gap = (s.regions || []).filter((r: any) => rc[r.region] != null && r.nodes < rc[r.region]).sort((x: any, y: any) => (rc[y.region] - y.nodes) - (rc[x.region] - x.nodes))[0];
+  return { b, s, gap: gap ? { region: gap.region, seen: gap.nodes, listed: rc[gap.region] } : null };
+});
+const ipcheck = speedGroups.ipcheck.map((b) => ({ b, s: b.speed.find((x: any) => x.type === 'owner-ipcheck') })).sort((a, c) => (a.s.time < c.s.time ? -1 : 1));
+const lowUp = [...ipcheck].sort((a, c) => a.s.upMbps - c.s.upMbps)[0] ?? null;
+const refs = evidence.referenceCharts;
+const recent = coverageRows.filter((r) => r.recent);
+const rowHref = (r: any) => (r.has ? `${r.url}#speed` : r.url);
+// ItemList 与覆盖表一致：同一批品牌、同一顺序、同一链接
+const itemList = { name: `${N} 家机场的测速资料覆盖情况`, items: coverageRows.map((r) => ({ name: r.brand, path: rowHref(r) })) };
+---
+<Base path="/samples/" itemList={itemList}>
+  <div class="wrap">
+    <header class="page-head">
+      <h1>{p.h1}</h1>
+      <p class="lead">看机场测评里的速度数字，先问两件事：谁测的，怎么测的。这一页把资料库里和机场速度有关的记录按这两件事分开登记：{N} 家机场里 {stats.withSpeed} 家有测速资料，{speedProviders.brand.length} 家由品牌方提供，本站没有复测；{speedProviders.owner.length} 家由站长提供。本站没有做过统一条件的批量测速。线路、线程数和测的内容不一样的数字不能放在一起比，所以按口径分区，不出测速排名。</p>
+      <p class="meta">{verifyRangeText}　·　读数来自各品牌资料，逐条注明来源</p>
+      <p class="small">本页更新 <time datetime={p.updated}>{p.updated}</time></p>
+    </header>
+    <div class="banner"><Art scene="pine" alt="云海上的山崖与古松，远处红日初升" eager /></div>
+
+    <section id="coverage">
+      <h2>哪些品牌有测速资料，谁提供的</h2>
+      <p class="sub">按本站<a href="/#rank">推荐顺序</a>排列，这是编辑部的排法，不是测速名次，可能受合作关系影响。“距今”算到统计基准日 {STATS_DATE}，90 天以内的记为近期。</p>
+      <div class="tbl pin"><table>
+        <caption>{N} 家品牌测速资料覆盖情况</caption>
+        <thead><tr><th>品牌</th><th>提供方</th><th>口径</th><th>最近一次</th><th class="n">距今</th><th>样本</th></tr></thead>
+        <tbody>
+          {coverageRows.map((r) => <tr id={r.slug}><th><a href={rowHref(r)}>{r.brand}</a></th><td class="t">{r.provider ?? '暂无'}</td><td class="t">{r.has ? r.kinds.join('、') : '暂无'}</td><td class="t">{r.latest ?? '暂无'}</td><td class="n nw">{r.ageDays != null ? <>{r.ageDays} 天{r.recent && <small><br />近期</small>}</> : ''}</td><td class="t">{r.has ? r.sample : ''}</td></tr>)}
+        </tbody>
+      </table></div>
+      <p class="small">{stats.withSpeed} 家里，最近一次记录在 90 天以内的有 {recent.length} 家{recent.length > 0 && `（${recent.map((r) => r.brand).join('、')}）`}。没有资料的 {speedGroups.none.length} 家里，{noSpeed.statedPending.length} 家（{names(noSpeed.statedPending)}）的资料在测速一节写的是“待观察实测中”{noSpeed.noSection.length > 0 && `；${names(noSpeed.noSection)}的资料里没有测速一节`}。</p>
+    </section>
+
+    <section class="prose" id="kinds">
+      <h2>看机场测评，先分清三种测速口径</h2>
+      <p>下面三组记录量的东西不一样，提供的人也不一样。数字不能跨口径比较；同一口径里能比到什么程度，各节另有说明。</p>
+      <ul>
+        <li><a href="#g1">口径一，品牌方批量测速</a>：{speedGroups.miaoko.length} 家。量的是测速图里每个节点的带宽上限和 TLS 延迟，一张图有 {chartNodes.min} 到 {chartNodes.max} 个节点。图由品牌方提供，本站没有复测。</li>
+        <li><a href="#g2">口径二，客户端节点延迟截图</a>：{speedGroups.latency.length} 家。只有延迟，没有带宽。截图由站长提供。</li>
+        <li><a href="#g3">口径三，站长单节点测速</a>：{speedGroups.ipcheck.length} 家。一个节点测一次，有下载、上传、延迟和抖动，说明不了别的节点。</li>
+      </ul>
+      <p>机场速度在这一页只有读数，没有名次：三种口径的记录都只说明测试当时那条线路上的情况。</p>
+    </section>
+
+    <section id="g1">
+      <h2>口径一：品牌方批量测速（机场节点测速图）</h2>
+      <p class="sub">测的是测速图里每个节点的带宽上限和 TLS 延迟{M.nodeMismatch.length > 0 && `，图里的节点数和品牌资料不一致的有 ${M.nodeMismatch.length} 家，见表后说明`}。工具为 MiaoKo 测速机器人（32 线程、VLESS 协议），线路为珠海联通 9 Gbps 测试线路。数据由品牌方提供，本站未独立复测。1 MB/s 等于 8 Mbps。两张表都按测试时间从早到晚排列，不按读数高低排。</p>
+      <div class="tbl pin"><table>
+        <caption>各地区平均速度中位数（MB/s）</caption>
+        <thead><tr><th>品牌</th><th>测试时间</th><th class="n">节点</th>{REG.map((r) => <th class="n">{r}</th>)}</tr></thead>
+        <tbody>{main.map(({ b, s }) => <tr><th><a href={`${b.url}#speed`}>{b.name}</a></th><td class="d">{s.time}</td><td class="n">{s.nodes}</td>{REG.map((r) => <td class="n">{regionOf(s, r)?.medianMBs ?? '—'}</td>)}</tr>)}</tbody>
+      </table></div>
+      <div class="tbl pin"><table>
+        <caption>各地区 TLS 延迟中位数（ms）</caption>
+        <thead><tr><th>品牌</th>{REG.map((r) => <th class="n">{r}</th>)}<th>异常节点</th></tr></thead>
+        <tbody>{main.map(({ b, s }) => <tr><th>{b.name}</th>{REG.map((r) => <td class="n">{regionOf(s, r)?.tlsMs ?? '—'}</td>)}<td class="w">{s.anomalies || '资料未列'}</td></tr>)}</tbody>
+      </table></div>
+      <div class="prose">
+        <p><strong>这组数据怎么读。</strong>测试线路是 9 Gbps，远高于家用宽带。{M.hk && `表里香港节点的速度中位数在 ${M.hk.min} 到 ${M.hk.max} MB/s 之间，`}说明的是节点带宽有余量，不是你在家能跑到的速度。{M.us && `美国节点的中位数在 ${M.us.min} 到 ${M.us.max} MB/s 之间，${M.usLowest.length === main.length ? `${main.length} 份记录里都是` : `${main.length} 份记录里有 ${M.usLowest.length} 份是`}五个地区中最低的。`}</p>
+        <p><strong>测试时间不同。</strong>{main.map(({ b, s }) => `${b.name} ${speedHour(s)} 点`).join('、')}（按图上标的时间，资料未注明时区）。{oldest && `最早的一份是${oldest.b.name}的，到 ${STATS_DATE} 已过去 ${speedAgeDays(oldest.b)} 天。`}{M.nodeMismatch.length > 0 && `测速图的节点数和品牌资料不一致的：${M.nodeMismatch.map(({ b, s }: any) => `${b.name}（图里 ${s.nodes} 个，资料写 ${b.network.nodeCount}${b.network.nodeCountPlus ? '+' : ''} 个）`).join('、')}。`}</p>
+        {miaoko.filter(odd).map(({ b, s }) => (
+          <div class="note warn">
+            <p><strong>{b.name}单独列出。</strong>{s.regions.map((r: any) => `${r.region} ${r.medianMBs} MB/s、${r.tlsMs} ms`).join('，')}（{s.time}，{s.nodes} 个节点；异常节点：{s.anomalies || '资料未列'}）。资料写的测试工具和线路与别家相同，但读数量级明显不同{regionOf(s, '香港') && M.hkTls && `：香港 TLS 延迟 ${regionOf(s, '香港').tlsMs} ms，上表几家是 ${M.hkTls.min} 到 ${M.hkTls.max} ms`}。原因资料没有说明；核实前不与其他品牌并列比较。</p>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <section id="g2">
+      <h2>口径二：客户端节点延迟截图</h2>
+      <p class="sub">读数是客户端里显示的节点延迟，没有带宽。截图由站长提供，测试地点为中国，未注明省市与运营商。各家测试时段不同，下表按时段从早到晚排列，不按延迟高低排。</p>
+      <div class="tbl pin"><table>
+        <thead><tr><th>品牌</th><th>日期</th><th>{latencyTz ? `时段（${latencyTz}）` : '时段'}</th><th class="n">节点</th><th class="n">有响应</th><th class="n">平均</th><th class="n">最低</th><th class="n">最高</th><th>超时节点</th></tr></thead>
+        <tbody>{latency.map(({ b, s }) => <tr><th><a href={`${b.url}#speed`}>{b.name}</a></th><td class="t">{s.date}</td><td class="t">{bandText(s)}</td><td class="n">{s.nodes}</td><td class="n">{s.responded}</td><td class="n">{s.avgMs} ms</td><td class="n">{s.minMs} ms</td><td class="n">{s.maxMs} ms</td><td class="t">{s.timeoutNodes || (s.timeouts ? `${s.timeouts} 个` : '无')}</td></tr>)}</tbody>
+      </table></div>
+      <div class="prose">
+        <p><strong>这组数据怎么读。</strong>客户端延迟反映的是节点有没有响应、响应快不快，决定不了视频清晰度和下载速度。{partial.length > 0 && `${partial.map(({ b, s, gap }) => `${b.name}的截图里是 ${s.nodes} 个节点，资料写的是 ${b.network.nodeCount} 个${gap ? `（${gap.region}只见到 ${gap.seen} 个，资料写 ${gap.listed} 个）` : ''}`).join('；')}，${partial.length === 1 ? '这一家' : partial.length === 2 ? '这两家' : '这几家'}的数字不能代表全部节点。`}延迟和带宽的区别见<a href="/reading/latency-is-not-speed/">{h('/reading/latency-is-not-speed/')}</a>。</p>
+      </div>
+    </section>
+
+    <section id="g3">
+      <h2>口径三：站长单节点测速</h2>
+      <p class="sub">用 IPCheck.ing（Cloudflare 测速）对单个节点做的一次测试，有下载、上传、延迟和抖动。按测试时间从早到晚排列。</p>
+      <div class="tbl pin"><table>
+        <thead><tr><th>品牌</th><th>时间</th><th>节点</th><th class="n">下载</th><th class="n">上传</th><th class="n">延迟</th><th class="n">抖动</th><th>工具评估</th></tr></thead>
+        <tbody>{ipcheck.map(({ b, s }) => <tr><th><a href={`${b.url}#speed`}>{b.name}</a></th><td class="t">{s.time}</td><td class="t">{s.node.replace(/（.*$/, '')}</td><td class="n">{s.downMbps} Mbps</td><td class="n">{s.upMbps} Mbps</td><td class="n">{s.latencyMs} ms</td><td class="n">{s.jitterMs} ms</td><td class="t">{s.quality}</td></tr>)}</tbody>
+      </table></div>
+      <div class="prose">
+        <p><strong>这组数据怎么读。</strong>这 {ipcheck.length} 条记录测的是各家不同的节点，出口和测速服务器也不同，彼此不能比快慢。它们的用处是给出了延迟截图里没有的带宽、上传和抖动读数。{lowUp && `例如${lowUp.b.name}那次测试的上传是 ${lowUp.s.upMbps} Mbps，这类信息在批量测速表里看不到。`}几个指标各自影响什么，见<a href="/reading/latency-is-not-speed/">{h('/reading/latency-is-not-speed/')}</a>。</p>
+      </div>
+    </section>
+
+    <section id="ref">
+      <h2>第三方参照样本（不属于本站 {N} 家品牌）</h2>
+      <p class="sub">下面 {refs.length} 条来自第三方测速频道的批量测速图，订阅标识已打码，核对后确认不属于本站收录的任何品牌。它们只用来讲解读图方法和倍率，不用来评价任何一家。原图的转载授权尚未确认，这里只列转录的测试条件。</p>
+      <div class="tbl pin"><table>
+        <thead><tr><th>编号</th><th>测试时间</th><th>测试线路</th><th class="n">行数</th><th class="n">无读数</th><th class="n">最高平均速度</th><th>倍率标注</th></tr></thead>
+        <tbody>{refs.map((r: any) => <tr><th>{r.id}</th><td class="t">{r.time.slice(0, 16)}</td><td class="t">{r.line}</td><td class="n">{r.rows}</td><td class="n">{r.noLatencyRows}</td><td class="n">{r.maxAvgSpeed}</td><td class="t">{r.multipliers}</td></tr>)}</tbody>
+      </table></div>
+      <div class="prose">
+        <p>这些图全部是单线程、1 到 2 Gbps 线路测的，和口径一的 32 线程、9 Gbps 不是一回事，两边的速度数字不能互相比较。用这些样本写成的文章有两篇：<a href="/reading/read-speed-chart/">{h('/reading/read-speed-chart/')}</a>和<a href="/reading/rate-multiplier-traffic/">{h('/reading/rate-multiplier-traffic/')}</a>。</p>
+      </div>
+    </section>
+
+    <section class="prose" id="notes">
+      <h2>读数说明与更新规则</h2>
+      <ul>
+        <li>每条记录都标了时间、线路或地点、样本数和来源方，缺哪一项就写明缺哪一项。</li>
+        <li>速度为 0、无延迟读数、超时的节点照原样登记，不做剔除。</li>
+        <li>只有记录或页面说明发生实际变化时才修改本页日期。证据分级的依据见<a href="/method/#evidence">{page('/method/').h1}</a>。</li>
+        <li>测速能回答的问题有限，范围见<a href="/reading/evening-peak-evidence/">{h('/reading/evening-peak-evidence/')}</a>。按预算挑套餐请回<a href="/#pick">首页</a>。</li>
+      </ul>
+    </section>
+  </div>
+</Base>

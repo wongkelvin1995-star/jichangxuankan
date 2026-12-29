@@ -1,0 +1,452 @@
+{
+  "fetched": "2026-12-22T15:55:03.899Z",
+  "keyword": "机场推荐",
+  "source": "data/serp/bing-2026-12-22.json",
+  "rows": [
+    {
+      "pos": 1,
+      "url": "vpsknow.com/airport-recommendations",
+      "host": "vpsknow.com",
+      "https": true,
+      "status": 200,
+      "serpTitle": "机场推荐 2026：稳定、高速与性价比机场选购清单 | VPSKnow",
+      "title": "机场推荐 2026：稳定、高速与性价比机场选购清单 | VPSKnow",
+      "titleLen": 35,
+      "h1": [
+        "机场推荐 2026：稳定、性价比与家宽节点怎么选"
+      ],
+      "h1Count": 1,
+      "h2": 15,
+      "h3": 122,
+      "chars": 65082,
+      "tables": 2,
+      "tableRows": 64,
+      "images": 75,
+      "internalLinks": 120,
+      "externalLinks": 69,
+      "sponsoredLinks": 65,
+      "nofollowLinks": 66,
+      "schema": [
+        "CollectionPage",
+        "BreadcrumbList",
+        "ItemList",
+        "FAQPage"
+      ],
+      "hasRatingSchema": false,
+      "faqSchema": true,
+      "canonical": [
+        "https://vpsknow.com/airport-recommendations"
+      ],
+      "htmlKb": 520.2,
+      "scripts": 5,
+      "mentions": {
+        "排行": 5,
+        "测速": 114,
+        "披露": true,
+        "更新日期": "2026-06-27"
+      },
+      "titleHasKeyword": true,
+      "h1HasKeyword": true,
+      "textServerRendered": true
+    },
+    {
+      "pos": 2,
+      "url": "jichangmom.mom/ranking/",
+      "host": "jichangmom.mom",
+      "https": true,
+      "status": 200,
+      "serpTitle": "机场排行榜 2026：77 家机场排名与价格对比（12 月更新）",
+      "title": "机场排行榜 2026：77 家机场排名与价格对比（12 月更新） - 机场妈妈",
+      "titleLen": 39,
+      "h1": [
+        "机场排行榜 2026：77 家机场排名与价格对比"
+      ],
+      "h1Count": 1,
+      "h2": 12,
+      "h3": 14,
+      "chars": 18812,
+      "tables": 8,
+      "tableRows": 144,
+      "images": 0,
+      "internalLinks": 444,
+      "externalLinks": 62,
+      "sponsoredLinks": 36,
+      "nofollowLinks": 98,
+      "schema": [
+        "Organization",
+        "WebSite",
+        "BreadcrumbList",
+        "Article",
+        "ItemList",
+        "FAQPage"
+      ],
+      "hasRatingSchema": false,
+      "faqSchema": true,
+      "canonical": [
+        "https://jichangmom.mom/ranking/"
+      ],
+      "htmlKb": 113.5,
+      "scripts": 1,
+      "mentions": {
+        "排行": 74,
+        "测速": 13,
+        "披露": false,
+        "更新日期": "2026年11月12"
+      },
+      "titleHasKeyword": false,
+      "h1HasKeyword": false,
+      "textServerRendered": true
+    },
+    {
+      "pos": 3,
+      "url": "github.com/hwanz/SSR-V2ray-Trojan",
+      "host": "github.com",
+      "https": true,
+      "status": 200,
+      "serpTitle": "GitHub - hwanz/SSR-V2ray-Trojan: 2026机场推荐与机场评测",
+      "title": "GitHub - hwanz/SSR-V2ray-Trojan: 2026机场推荐与机场评测 · GitHub",
+      "titleLen": 55,
+      "h1": [
+        "2026 翻墙机场推荐与测速记录（持续更新）"
+      ],
+      "h1Count": 1,
+      "h2": 19,
+      "h3": 40,
+      "chars": 16264,
+      "tables": 22,
+      "tableRows": 126,
+      "images": 23,
+      "internalLinks": 80,
+      "externalLinks": 62,
+      "sponsoredLinks": 0,
+      "nofollowLinks": 57,
+      "schema": [],
+      "hasRatingSchema": false,
+      "faqSchema": false,
+      "canonical": [],
+      "htmlKb": 428.7,
+      "scripts": 6,
+      "mentions": {
+        "排行": 0,
+        "测速": 47,
+        "披露": true,
+        "更新日期": "2026-12-14"
+      },
+      "titleHasKeyword": true,
+      "h1HasKeyword": true,
+      "textServerRendered": true
+    },
+    {
+      "pos": 4,
+      "url": "www.ermao.net/posts/vpn/",
+      "host": "www.ermao.net",
+      "https": true,
+      "status": 200,
+      "serpTitle": "2026 年机场推荐与 VPN 评测 | 二毛",
+      "title": "2026 年机场推荐与 VPN 评测 | 二毛",
+      "titleLen": 23,
+      "h1": [
+        "2026 年机场推荐与 VPN 评测"
+      ],
+      "h1Count": 1,
+      "h2": 12,
+      "h3": 82,
+      "chars": 41548,
+      "tables": 78,
+      "tableRows": 701,
+      "images": 2,
+      "internalLinks": 227,
+      "externalLinks": 665,
+      "sponsoredLinks": 555,
+      "nofollowLinks": 659,
+      "schema": [
+        "BlogPosting",
+        "FAQPage",
+        "WebSite",
+        "Person",
+        "BreadcrumbList"
+      ],
+      "hasRatingSchema": false,
+      "faqSchema": true,
+      "canonical": [
+        "https://www.ermao.net/posts/vpn/"
+      ],
+      "htmlKb": 617.8,
+      "scripts": 3,
+      "mentions": {
+        "排行": 3,
+        "测速": 4,
+        "披露": true,
+        "更新日期": "2026-12-15"
+      },
+      "titleHasKeyword": true,
+      "h1HasKeyword": true,
+      "textServerRendered": true
+    },
+    {
+      "pos": 5,
+      "url": "jcfanqiang.blog/",
+      "host": "jcfanqiang.blog",
+      "https": true,
+      "status": 200,
+      "serpTitle": "2026机场推荐与机场排行榜｜性价比机场、机场评测及客户端",
+      "title": "2026机场推荐与机场排行榜｜性价比机场、机场评测及客户端指南 - JC指南",
+      "titleLen": 38,
+      "h1": [
+        "发现、比较、选择 真正适合你的高质量机场"
+      ],
+      "h1Count": 1,
+      "h2": 14,
+      "h3": 36,
+      "chars": 10366,
+      "tables": 1,
+      "tableRows": 11,
+      "images": 5,
+      "internalLinks": 408,
+      "externalLinks": 21,
+      "sponsoredLinks": 21,
+      "nofollowLinks": 21,
+      "schema": [
+        "WebSite"
+      ],
+      "hasRatingSchema": false,
+      "faqSchema": false,
+      "canonical": [
+        "https://jcfanqiang.blog/"
+      ],
+      "htmlKb": 214.4,
+      "scripts": 2,
+      "mentions": {
+        "排行": 31,
+        "测速": 14,
+        "披露": true,
+        "更新日期": ""
+      },
+      "titleHasKeyword": true,
+      "h1HasKeyword": false,
+      "textServerRendered": true
+    },
+    {
+      "pos": 6,
+      "url": "gate-rank.com/rankings/all",
+      "host": "gate-rank.com",
+      "https": true,
+      "status": 200,
+      "serpTitle": "全量机场榜单 | 全部已上线机场评分排名 | 机场榜GateRank",
+      "title": "全量机场榜单 | 全部已上线机场评分排名 | 机场榜GateRank",
+      "titleLen": 34,
+      "h1": [
+        "机场排行榜：全量机场 VPN 评分排名"
+      ],
+      "h1Count": 1,
+      "h2": 2,
+      "h3": 6,
+      "chars": 3230,
+      "tables": 1,
+      "tableRows": 21,
+      "images": 4,
+      "internalLinks": 180,
+      "externalLinks": 41,
+      "sponsoredLinks": 16,
+      "nofollowLinks": 81,
+      "schema": [],
+      "hasRatingSchema": false,
+      "faqSchema": false,
+      "canonical": [
+        "https://gate-rank.com/rankings/all"
+      ],
+      "htmlKb": 107.9,
+      "scripts": 2,
+      "mentions": {
+        "排行": 6,
+        "测速": 0,
+        "披露": false,
+        "更新日期": "2026-12-22"
+      },
+      "titleHasKeyword": false,
+      "h1HasKeyword": false,
+      "textServerRendered": true
+    },
+    {
+      "pos": 7,
+      "url": "yongjichang.co/compare",
+      "host": "yongjichang.co",
+      "https": true,
+      "status": 200,
+      "serpTitle": "2026年机场横向对比：22家主流机场价格/线路/解锁全表",
+      "title": "2026年机场横向对比：22家主流机场价格/线路/解锁全表 - 勇哥博客",
+      "titleLen": 36,
+      "h1": [
+        "2026年机场横向对比"
+      ],
+      "h1Count": 1,
+      "h2": 0,
+      "h3": 1,
+      "chars": 3406,
+      "tables": 1,
+      "tableRows": 23,
+      "images": 1,
+      "internalLinks": 0,
+      "externalLinks": 3,
+      "sponsoredLinks": 3,
+      "nofollowLinks": 3,
+      "schema": [
+        "Article",
+        "BreadcrumbList",
+        "FAQPage"
+      ],
+      "hasRatingSchema": false,
+      "faqSchema": true,
+      "canonical": [
+        "https://yongjichang.co/compare"
+      ],
+      "htmlKb": 35.6,
+      "scripts": 2,
+      "mentions": {
+        "排行": 0,
+        "测速": 4,
+        "披露": false,
+        "更新日期": "2026年12月13"
+      },
+      "titleHasKeyword": false,
+      "h1HasKeyword": false,
+      "textServerRendered": true
+    },
+    {
+      "pos": 8,
+      "url": "www.jichanglab.pro/",
+      "host": "www.jichanglab.pro",
+      "https": true,
+      "status": 200,
+      "serpTitle": "机场推荐 2026：机场排行榜、套餐价格与晚高峰测速对比",
+      "title": "机场推荐 2026：机场排行榜、套餐价格与晚高峰测速对比｜机场实验室",
+      "titleLen": 34,
+      "h1": [
+        "机场推荐 2026： 机场排行榜与价格测速对比"
+      ],
+      "h1Count": 1,
+      "h2": 14,
+      "h3": 29,
+      "chars": 9460,
+      "tables": 1,
+      "tableRows": 15,
+      "images": 0,
+      "internalLinks": 154,
+      "externalLinks": 2,
+      "sponsoredLinks": 1,
+      "nofollowLinks": 1,
+      "schema": [
+        "Organization",
+        "WebSite",
+        "FAQPage"
+      ],
+      "hasRatingSchema": false,
+      "faqSchema": true,
+      "canonical": [
+        "https://jichanglab.pro/"
+      ],
+      "htmlKb": 71.6,
+      "scripts": 2,
+      "mentions": {
+        "排行": 3,
+        "测速": 42,
+        "披露": true,
+        "更新日期": "2026.12.07"
+      },
+      "titleHasKeyword": true,
+      "h1HasKeyword": true,
+      "textServerRendered": true
+    },
+    {
+      "pos": 9,
+      "url": "jichangmom.mom/",
+      "host": "jichangmom.mom",
+      "https": true,
+      "status": 200,
+      "serpTitle": "机场推荐 2026：77 家翻墙机场价格与线路对比 - 机场妈妈",
+      "title": "机场推荐 2026：77 家翻墙机场价格与线路对比 - 机场妈妈",
+      "titleLen": 32,
+      "h1": [
+        "机场推荐 2026：77 家机场怎么选、怎么避坑"
+      ],
+      "h1Count": 1,
+      "h2": 22,
+      "h3": 68,
+      "chars": 154663,
+      "tables": 174,
+      "tableRows": 1843,
+      "images": 12,
+      "internalLinks": 736,
+      "externalLinks": 118,
+      "sponsoredLinks": 45,
+      "nofollowLinks": 163,
+      "schema": [
+        "Organization",
+        "WebSite",
+        "Article",
+        "ItemList",
+        "FAQPage"
+      ],
+      "hasRatingSchema": false,
+      "faqSchema": true,
+      "canonical": [
+        "https://jichangmom.mom/"
+      ],
+      "htmlKb": 565,
+      "scripts": 1,
+      "mentions": {
+        "排行": 11,
+        "测速": 29,
+        "披露": true,
+        "更新日期": "2026年11月12"
+      },
+      "titleHasKeyword": true,
+      "h1HasKeyword": true,
+      "textServerRendered": true
+    },
+    {
+      "pos": 10,
+      "url": "www.findjichang.com/",
+      "host": "www.findjichang.com",
+      "https": true,
+      "status": 200,
+      "serpTitle": "机场推荐2026：38家机场测评、价格对比与排行榜｜找机场",
+      "title": "机场推荐2026：38家机场测评、价格对比与排行榜｜找机场",
+      "titleLen": 29,
+      "h1": [
+        "机场推荐 2026 测评与价格对比"
+      ],
+      "h1Count": 1,
+      "h2": 10,
+      "h3": 12,
+      "chars": 5698,
+      "tables": 8,
+      "tableRows": 55,
+      "images": 8,
+      "internalLinks": 117,
+      "externalLinks": 4,
+      "sponsoredLinks": 8,
+      "nofollowLinks": 12,
+      "schema": [
+        "ItemList",
+        "FAQPage"
+      ],
+      "hasRatingSchema": false,
+      "faqSchema": true,
+      "canonical": [
+        "https://www.findjichang.com/"
+      ],
+      "htmlKb": 38.9,
+      "scripts": 1,
+      "mentions": {
+        "排行": 17,
+        "测速": 23,
+        "披露": false,
+        "更新日期": "2026年12月 01"
+      },
+      "titleHasKeyword": true,
+      "h1HasKeyword": true,
+      "textServerRendered": true
+    }
+  ]
+}

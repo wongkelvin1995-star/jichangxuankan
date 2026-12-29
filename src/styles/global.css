@@ -1,0 +1,335 @@
+/* 宋式青绿山水：宣纸底、墨色字、石青石绿点题、朱砂作印 */
+:root {
+  --paper: #f5eedd; --paper-2: #fbf7ec; --paper-3: #efe5cd;
+  /* --ink-3 与 --gold 用在 13–14px 的小字上，对宣纸底的对比度都在 4.5:1 以上 */
+  --ink: #25221d; --ink-2: #554e42; --ink-3: #696253;
+  --line: #d8ccb0; --line-2: #e7dcc3; --line-3: #948664;
+  --qing: #1d5788; --qing-2: #2f73a8; --lv: #2a7568; --lv-2: #dcebe3;
+  --zhu: #b03a26; --gold: #7d5c14;
+  --serif: "Songti SC", "Noto Serif CJK SC", "Source Han Serif SC", "STSong", "SimSun", "Times New Roman", serif;
+  --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Segoe UI", sans-serif;
+  --wrap: 1120px;
+  /* 只有浅色的宣纸配色，声明出来，免得浏览器的强制深色把青绿和朱砂反掉 */
+  color-scheme: only light;
+}
+*, *::before, *::after { box-sizing: border-box; }
+/* scroll-padding-top：吸顶栏高 59px，锚点目标要让出这段高度 */
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; scroll-padding-top: 72px; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body {
+  margin: 0; color: var(--ink); font: 17px/1.8 var(--sans);
+  background: var(--paper) radial-gradient(circle at 20% 0%, #faf5e8 0, transparent 55%);
+  overflow-wrap: anywhere;
+}
+img { max-width: 100%; height: auto; display: block; }
+a { color: var(--qing); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+a:hover { color: var(--zhu); }
+:focus-visible { outline: 2px solid var(--zhu); outline-offset: 2px; }
+/* 标题折行：各行长度拉匀，末行不留孤字。不想被拆开的词用 <span class="nw"> 包起来 */
+h1, h2, h3 { font-family: var(--serif); font-weight: 700; line-height: 1.35; color: var(--ink); margin: 0; text-wrap: balance; }
+h1 { font-size: clamp(1.75rem, 4.4vw, 2.6rem); letter-spacing: .02em; }
+h2 { font-size: clamp(1.3rem, 3vw, 1.65rem); margin-top: 2.6rem; padding-left: .9rem; position: relative; }
+h2::before { content: ""; position: absolute; left: 0; top: .32em; width: .42rem; height: 1.05em; background: var(--zhu); border-radius: 1px; }
+h3 { font-size: 1.14rem; margin-top: 1.7rem; color: var(--qing); }
+p { margin: .85rem 0; }
+ul, ol { padding-left: 1.3rem; margin: .8rem 0; }
+li { margin: .3rem 0; }
+small, .small { font-size: .86rem; color: var(--ink-2); }
+.small.aff-tag { color: inherit; }
+strong { font-weight: 700; }
+code { font: .9em ui-monospace, Consolas, monospace; background: var(--paper-3); padding: .08em .35em; border-radius: 3px; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 2.4rem 0; }
+.wrap { max-width: var(--wrap); margin: 0 auto; padding: 0 20px; }
+.prose { max-width: 780px; }
+.skip { position: absolute; left: -999px; } .skip:focus { left: 12px; top: 12px; background: var(--paper-2); padding: 6px 12px; z-index: 9; }
+/* 只给读屏听的文字：版面上不占位、看不见，但留在文档里（例如排行标题里的「第 2 位：」）。不要用 display:none，那样读屏也读不到 */
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0, 0, 0, 0); clip-path: inset(50%); white-space: nowrap; }
+/* 不换行：日期、优惠码、金额这类要整体照抄的内容 */
+.nw, time, td code { white-space: nowrap; }
+
+/* 顶栏 */
+.top { border-bottom: 1px solid var(--line); background: rgba(251, 247, 236, .94); position: sticky; top: 0; z-index: 5; }
+.top .wrap { display: flex; align-items: center; gap: 18px; min-height: 58px; }
+.brandmark { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); font: 700 1.18rem var(--serif); white-space: nowrap; }
+.seal { width: 30px; height: 30px; background: var(--zhu); color: #fff7e8; display: grid; place-items: center; font: 700 17px var(--serif); border-radius: 4px; box-shadow: inset 0 0 0 2px rgba(255, 247, 232, .35); }
+.nav { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; margin-left: auto; -webkit-overflow-scrolling: touch; }
+.nav::-webkit-scrollbar { display: none; }
+.nav a { padding: 8px 10px; white-space: nowrap; text-decoration: none; color: var(--ink-2); font-size: .95rem; border-bottom: 2px solid transparent; }
+.nav a:hover, .nav a[aria-current="page"] { color: var(--qing); border-bottom-color: var(--lv); }
+
+/* 面包屑：左右留白与正文对齐；分隔符挂在前一项后面，折行时不会落到行首。
+   链接上下各 10px，一行高约 45px（点击目标不小于 44px）；容器上方的留白相应减 4px */
+.crumbs { font-size: .86rem; color: var(--ink-3); padding: 10px 20px 0; }
+.crumbs ol { list-style: none; display: flex; flex-wrap: wrap; gap: 0 6px; padding: 0; margin: 0; }
+.crumbs li { margin: 0; }
+.crumbs li:not(:last-child)::after { content: "›"; margin-left: 6px; color: var(--ink-3); }
+.crumbs a, .crumbs [aria-current] { display: inline-block; padding: 10px 0; }
+.crumbs a { color: var(--ink-2); }
+
+/* 首屏山水 */
+.hero { position: relative; overflow: hidden; border-bottom: 1px solid var(--line); background: #f3ead4; }
+.hero picture, .hero .hero-img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hero .hero-img { object-fit: cover; object-position: right center; }
+.hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, #f4ebd6 0, rgba(244, 235, 214, .93) 30%, rgba(244, 235, 214, .35) 55%, rgba(244, 235, 214, 0) 72%); }
+.hero .wrap { position: relative; z-index: 1; padding-top: 64px; padding-bottom: 64px; min-height: 420px; display: flex; flex-direction: column; justify-content: center; }
+.hero .lead { max-width: 30em; font-size: 1.08rem; color: var(--ink-2); margin: 1rem 0 1.4rem; }
+.hero .meta { font-size: .86rem; color: var(--ink-2); margin-top: 1.2rem; }
+.kicker { font: 600 .9rem var(--serif); color: var(--zhu); letter-spacing: .28em; margin-bottom: .6rem; }
+.page-head { padding: 26px 0 8px; }
+.page-head .lead { color: var(--ink-2); font-size: 1.06rem; max-width: 46em; }
+.page-head .meta { font-size: .86rem; color: var(--ink-3); }
+.banner { margin: 18px 0 0; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--paper-3); }
+.banner img { width: 100%; aspect-ratio: 926 / 300; object-fit: cover; object-position: center 40%; }
+
+/* 按钮 */
+.btns { display: flex; flex-wrap: wrap; gap: 10px; }
+.btn { display: inline-block; padding: 10px 20px; border-radius: 4px; text-decoration: none; font-weight: 600; border: 1px solid var(--qing); color: var(--qing); background: var(--paper-2); cursor: pointer; font-size: 1rem; font-family: inherit; line-height: 1.5; }
+.btn:hover { background: #fff; color: var(--zhu); border-color: var(--zhu); }
+.btn.primary { background: var(--qing); color: #fdf9ee; }
+.btn.primary:hover { background: #174a75; color: #fff; border-color: #174a75; }
+.btn.buy { background: var(--zhu); border-color: var(--zhu); color: #fff8ec; }
+.btn.buy:hover { background: #932f1e; color: #fff; }
+.btn.sm { padding: 5px 12px; font-size: .9rem; }
+/* 等宽按钮行：窄屏每个按钮占满一行，宽屏并排等宽 */
+.btnrow { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 1rem; }
+.btnrow > * { flex: 1 1 14em; max-width: 26em; text-align: center; }
+
+/* 卡片与栅格 */
+.sec { padding: 8px 0 4px; }
+.sec > .sub, .sub { color: var(--ink-2); margin-top: .5rem; max-width: 48em; }
+/* 没包 .prose 的区块里，段落和排行理由的行长也封顶，桌面上一行不超过 48 个字左右 */
+.sec > p, .sec > ul:not(.chips), .wrap > section > p, .wrap > section > ul.linklist, .wrap > p, .tool > p, .ranklist > li > div, .feature > p { max-width: 48em; }
+.grid { display: grid; gap: 16px; margin: 1.2rem 0; }
+.grid > * { min-width: 0; }
+.g2 { grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); }
+.g3 { grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr)); }
+.g4 { grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr)); }
+.card { background: var(--paper-2); border: 1px solid var(--line); border-radius: 6px; padding: 18px 20px; }
+.card h3 { margin-top: 0; }
+.card > :last-child { margin-bottom: 0; }
+.card .big { font: 700 1.7rem var(--serif); color: var(--zhu); line-height: 1.2; }
+.card .big small { font: 400 .85rem var(--sans); color: var(--ink-2); }
+.card.art { padding: 0; overflow: hidden; }
+.card.art img { width: 100%; aspect-ratio: 520 / 235; object-fit: cover; }
+.card.art .body { padding: 14px 18px 18px; }
+.tag { display: inline-block; font-size: .8125rem; padding: 1px 8px; border: 1px solid var(--lv); color: var(--lv); border-radius: 3px; margin-right: 4px; white-space: nowrap; line-height: 1.6; }
+.tag.warn { border-color: var(--gold); color: var(--gold); }
+.tag.zhu { border-color: var(--zhu); color: var(--zhu); }
+.note { background: var(--lv-2); border-left: 3px solid var(--lv); padding: 12px 16px; border-radius: 0 4px 4px 0; margin: 1.2rem 0; font-size: .95rem; }
+.note.warn { background: #f6ead0; border-left-color: var(--gold); }
+.note > :first-child { margin-top: 0; } .note > :last-child { margin-bottom: 0; }
+.disclosure { font-size: .88rem; color: var(--ink-2); border: 1px dashed var(--line); padding: 10px 14px; border-radius: 4px; margin: 1.2rem 0; background: var(--paper-2); }
+/* 连排的小字链接：上下各加 4px 点击区，不改变行高 */
+:is(.small, .sub, .linklist, .disclosure, .article-meta, .order-note) a:not(.btn) { padding-block: 4px; }
+/* 正文段落里的链接：上下各加 2px 可点区域，不改变行高。:where 不加权重，任何带类的规则都能盖过它 */
+:where(main p) > a { padding-block: 2px; }
+
+/* 紧凑的入口列表：短链接排成两到三列，每项高度不小于 44px。用法：<ul class="chips"><li><a href>名称<small>可选的一行小字</small></a></li></ul> */
+.chips { list-style: none; padding: 0; margin: 1rem 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5em, 1fr)); gap: 8px; }
+.chips li { margin: 0; min-width: 0; }
+.chips a { display: flex; flex-direction: column; justify-content: center; min-height: 44px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 4px; background: var(--paper-2); color: var(--ink); font-weight: 600; line-height: 1.35; text-decoration: none; }
+.chips a:hover { border-color: var(--zhu); color: var(--zhu); }
+/* 小字写的是「月付 ¥20 起」这类事实，不低于 14px */
+.chips a small { font-weight: 400; font-size: .875rem; color: var(--ink-2); }
+
+/* 品牌行 */
+.brandrow { display: flex; align-items: center; gap: 12px; }
+.logo { width: 44px; height: 44px; border-radius: 8px; background: #fff; border: 1px solid var(--line-2); object-fit: contain; flex: none; }
+.logo.lg { width: 72px; height: 72px; border-radius: 12px; }
+.logo.sm { width: 26px; height: 26px; border-radius: 5px; }
+.brandcard { display: flex; flex-direction: column; gap: 8px; }
+.brandcard h3 { font-size: 1.08rem; margin: 0; }
+.brandcard h3 a { color: var(--ink); text-decoration: none; }
+.brandcard h3 a:hover { color: var(--zhu); text-decoration: underline; }
+.brandcard dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 0; font-size: .92rem; }
+.brandcard dt { color: var(--ink-3); } .brandcard dd { margin: 0; }
+
+/* 推荐排行：主推卡片与逐家理由 */
+.feature { border-color: var(--zhu); border-top-width: 3px; margin: 1.2rem 0; }
+.feature .brandrow h3 { font-size: 1.35rem; margin: 0; }
+.feature .brandrow p { margin: 0 0 2px; }
+.feature .btns { margin-top: 1rem; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 8px 24px; margin: 1rem 0; font-size: .94rem; }
+.facts dt { color: var(--ink-3); font-size: .85rem; } .facts dd { margin: 0; }
+.ranklist { list-style: none; padding: 0; margin: 1.4rem 0; }
+.ranklist > li { display: grid; grid-template-columns: 2.6rem 1fr; gap: 0 14px; padding: 16px 0; border-bottom: 1px solid var(--line); margin: 0; }
+.ranklist > li > div { min-width: 0; }
+.ranklist .no, .feature .no { font: 700 1.5rem/1.3 var(--serif); color: var(--zhu); }
+.ranklist .no { text-align: right; }
+.ranklist h3 { margin: 0 0 2px; font-size: 1.12rem; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.ranklist h3 .tag { font-weight: 400; font-family: var(--sans); }
+.ranklist p { margin: 4px 0 0; }
+/* 「留意」和事实行：不低于 14px */
+.ranklist .small, .feature .small { font-size: .875rem; }
+/* 事实行：每项一个 <span>，整项折行，不会把分隔符甩到行首 */
+.meta-line { display: flex; flex-wrap: wrap; gap: 0 14px; }
+.meta-line > span { white-space: nowrap; }
+/* 排行后半段的折叠标题（<details> 的 <summary>）：整行可点，高度不小于 44px */
+.fold-sum { cursor: pointer; font-weight: 600; padding: 10px 0; }
+
+/* 表格 */
+/* 横向滚动提示：两侧的淡墨阴影只在还有内容没露出来的那一侧出现（纯 CSS，背景随内容滚动遮住阴影） */
+.tbl {
+  overflow-x: auto; margin: 1.2rem 0; border: 1px solid var(--line); border-radius: 6px; -webkit-overflow-scrolling: touch;
+  background:
+    linear-gradient(90deg, var(--paper-2) 40%, rgba(251, 247, 236, 0)) left / 40px 100% no-repeat local,
+    linear-gradient(270deg, var(--paper-2) 40%, rgba(251, 247, 236, 0)) right / 40px 100% no-repeat local,
+    linear-gradient(90deg, rgba(37, 34, 29, .17), rgba(37, 34, 29, 0)) left / 14px 100% no-repeat scroll,
+    linear-gradient(270deg, rgba(37, 34, 29, .17), rgba(37, 34, 29, 0)) right / 14px 100% no-repeat scroll,
+    var(--paper-2);
+}
+.tbl:focus-visible { outline: 2px solid var(--zhu); outline-offset: 2px; }
+/* 表格里不按字符硬拆：日期、协议名、优惠码保持完整，放不下就让表格横向滚动 */
+table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: .93rem; font-variant-numeric: tabular-nums; overflow-wrap: normal; }
+caption { caption-side: top; text-align: left; padding: 10px 14px 6px; font-weight: 600; color: var(--ink-2); font-size: .9rem; }
+th, td { padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--line-2); vertical-align: top; }
+/* 表头和高亮行用半透明底色（叠在 --paper-2 上等于 --paper-3 / #f3ecd6），滚动阴影能透出来 */
+thead th { background: rgba(221, 202, 158, .4); font-weight: 600; white-space: nowrap; color: var(--ink-2); border-bottom: 1px solid var(--line); }
+tbody tr:last-child > * { border-bottom: 0; }
+tbody th { font-weight: 600; white-space: nowrap; }
+td.n, th.n { text-align: right; white-space: nowrap; }
+tr.hl > * { background: rgba(231, 220, 181, .4); }
+/* 列的类：td.w 长文字列，td.t 短文字列，td.c 只放 ✓、— 这类记号的列，td.n 数字列，td.d 日期列（不换行）。
+   文字列的最小宽度见下面的窄屏规则；宽屏上只给长文字列留底，其余照表格自己的排法，不为此多出横向滚动 */
+.tbl td.w { min-width: 9em; }
+.tbl td.d { white-space: nowrap; }
+@media (max-width: 999px) {
+  /* 窄屏：文字列不许被数字列和表头挤成一字一行。没标类的 td 默认 7em（兜底，不用逐页加类） */
+  .tbl td, .tbl td.t { min-width: 7em; }
+  .tbl td.w { min-width: 16em; }
+  .tbl td.n, .tbl td.c, .tbl .kv td { min-width: 0; }
+}
+/* 表格里的链接（多为品牌名）加高可点区域，不改变行高 */
+.tbl a:not(.btn) { padding-block: 3px; }
+/* 首列是整句的表：加 .wrapth 让首列换行；表头是长句的表：加 .wraphd 让表头换行 */
+.wrapth tbody th { white-space: normal; min-width: 9em; }
+.wraphd thead th { white-space: normal; min-width: 5.5em; }
+.kv th { width: 9.5em; color: var(--ink-2); font-weight: 500; background: transparent; white-space: normal; }
+.kv td { overflow-wrap: anywhere; }
+/* .tbl.pin：首列（品牌名）横向滚动时吸附在左侧。只用于首列是短品牌名的表。
+   只吸附 th：有 rowspan 的表里，后续行的第一个格子是第二列的 td，不能跟着吸附 */
+.tbl.pin tr > th:first-child { position: sticky; left: 0; z-index: 1; background: var(--paper-2); box-shadow: 1px 0 0 var(--line-2); }
+.tbl.pin thead tr > th:first-child { background: var(--paper-3); }
+.tbl.pin tr.hl > th:first-child { background: #f3ecd6; }
+/* .tbl.tall：很长的表限高并在框内上下滚动，表头吸顶。行内写了 max-height 的旧写法同样吸顶 */
+.tbl.tall { max-height: min(72vh, 560px); overflow-y: auto; }
+/* .tbl.tall.low：再矮一些的滚动框，用在首页的两张长表上，手机上不占满一屏 */
+.tbl.tall.low { max-height: min(60vh, 440px); }
+.tbl.tall thead th, .tbl[style*="max-height"] thead th { position: sticky; top: 0; z-index: 2; background: var(--paper-3); }
+.tbl.tall.pin thead tr > th:first-child, .tbl.pin[style*="max-height"] thead tr > th:first-child { z-index: 3; }
+/* .tbl.fold：只露前 12 行，由「显示全部」按钮（data-open）加上 .open 后展开；这两个类由 Base 里的脚本加，不开脚本时整表照常显示 */
+.tbl.fold:not(.open) tbody tr:nth-child(n+13) { display: none; }
+
+/* 表单与工具 */
+.tool { background: var(--paper-2); border: 1px solid var(--line); border-radius: 6px; padding: 16px 18px; margin: 1.2rem 0; }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px 16px; align-items: end; }
+/* .fields.tight：每格最窄 110px，手机上能排两列（首页的筛选和并排比较） */
+.fields.tight { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); }
+label { display: block; font-size: .88rem; color: var(--ink-2); margin-bottom: 4px; }
+/* 控件边线对底色不低于 3:1 */
+select, input[type="number"], input[type="search"] { width: 100%; font: inherit; padding: 8px 10px; border: 1px solid var(--line-3); border-radius: 4px; background: #fffdf6; color: var(--ink); min-height: 44px; }
+::placeholder { color: var(--ink-3); opacity: 1; }
+.result { margin-top: 12px; font-size: .95rem; }
+[hidden] { display: none !important; }
+
+/* FAQ：展开标记放进内容区，和正文左对齐 */
+.faq details { border-bottom: 1px solid var(--line); padding: 4px 0; }
+.faq details:last-of-type { border-bottom: 0; }
+.faq summary { cursor: pointer; font-weight: 600; padding: 10px 0; list-style-position: inside; }
+.faq summary h3 { display: inline; font: inherit; color: inherit; margin: 0; }
+.faq details > div { padding: 0 0 12px; color: var(--ink-2); }
+
+/* 文章 */
+.article-meta { font-size: .88rem; color: var(--ink-3); display: flex; flex-wrap: wrap; gap: 4px 16px; margin: .6rem 0 0; }
+.order-note { font-size: .88rem; color: var(--ink-3); margin: .3rem 0 0; }
+.toc { background: var(--paper-2); border: 1px solid var(--line); border-radius: 6px; padding: 12px 18px; margin: 1.4rem 0; font-size: .95rem; }
+.toc ol { margin: .3rem 0 0; }
+.lede { font-size: 1.08rem; color: var(--ink-2); }
+.related { margin-top: 2.6rem; padding-top: 1.2rem; border-top: 1px solid var(--line); }
+.linklist { list-style: none; padding: 0; margin: .8rem 0; }
+.linklist li { padding: 7px 0; border-bottom: 1px dotted var(--line); }
+.linklist small { display: block; }
+/* 列表里连排的购买按钮用描边款，朱砂不铺底；实心朱红只留给品牌页和主推卡 */
+.linklist .btn.buy { background: transparent; color: var(--zhu); }
+.linklist .btn.buy:hover { background: var(--zhu); color: #fff8ec; }
+.cols { columns: 2 280px; column-gap: 28px; }
+
+/* 页脚 */
+.foot { margin-top: 64px; border-top: 1px solid var(--line); background: var(--paper-3); font-size: .92rem; color: var(--ink-2); }
+.foot .wrap { padding-top: 30px; padding-bottom: 30px; }
+.foot nav { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 20px; }
+.foot .foot-h { font-family: var(--serif); font-weight: 700; font-size: 1rem; line-height: 1.35; margin: 0 0 .4rem; color: var(--ink); }
+.foot ul { list-style: none; padding: 0; margin: 0; }
+.foot li { margin: 0; }
+.foot a { color: var(--ink-2); }
+/* 页脚链接：上下内边距加到一行高约 44px（点击目标） */
+.foot li a { display: inline-block; padding: 9px 0; }
+/* 上边线是页脚导航和法律说明之间的分隔线，要通栏；文字行长用右内边距封在 48em 以内 */
+.foot .legal { margin: 22px 0 0; padding: 16px max(0px, calc(100% - 48em)) 0 0; max-width: none; border-top: 1px solid var(--line); font-size: .85rem; }
+.foot .legal a { padding-block: 13px; }
+.foot .foot-links { margin: 4px 0 0; max-width: none; font-size: .85rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; }
+.foot .foot-links a { display: inline-block; padding: 10px 6px; }
+
+@media (min-width: 1000px) {
+  /* 桌面：排行分两栏（按行从左到右读，名次数字保留） */
+  .ranklist { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 44px; }
+  /* 主推卡分两栏：套餐表之前的内容在左，套餐表和它后面的「留意」、按钮在右。
+     用分栏而不是栅格，两栏各排各的，表格下面不会空出一大块；资料栏在左栏里固定排两列 */
+  .feature:has(> .tbl) { columns: 2; column-gap: 32px; }
+  .feature:has(> .tbl) > * { break-inside: avoid; }
+  .feature:has(> .tbl) > .tbl { -webkit-column-break-before: always; break-before: column; margin: 0 0 1rem; }
+  .feature:has(> .tbl) > .tbl :is(th, td) { padding-inline: 9px; }
+  .feature:has(> .tbl) > :has(+ .tbl) { margin-bottom: 0; }
+  .feature:has(> .tbl) > .facts { grid-template-columns: 1fr 1fr; }
+}
+
+/* 主导航在 840px 以下放不下（平板竖屏也在内），可以横滑：右缘渐隐提示后面还有栏目；末尾留一段空白，滑到头时最后一项不被渐隐盖住 */
+@media (max-width: 840px) {
+  .nav { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent); }
+  .nav.sc { -webkit-mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 40px), transparent); }
+  .nav::after { content: ""; flex: 0 0 30px; }
+}
+
+@media (max-width: 760px) {
+  body { font-size: 16px; }
+  .top .wrap { gap: 10px; padding-right: 0; }
+  .nav a { padding: 8px 8px; }
+  /* 页脚导航在手机上排两列，不让十几条链接竖着排成一长串 */
+  .foot nav { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 16px; }
+  .hero::after { display: none; }
+  .hero picture { position: relative; display: block; height: auto; }
+  .hero .hero-img { position: relative; height: auto; aspect-ratio: 780 / 473; object-position: center; }
+  .hero .wrap { padding-top: 18px; padding-bottom: 28px; min-height: 0; }
+  th, td { padding: 8px 10px; }
+  /* .tbl.dense：列多、格子里只有记号或两三个字的表（首页核对表），左右内边距再收一点，手机上一屏多露一两列 */
+  .tbl.dense th, .tbl.dense td { padding-inline: 6px; }
+  .kv th { width: 6.5em; }
+  .banner img { aspect-ratio: 520 / 200; }
+  /* 小号按钮在手机上加高到 44px（点击目标）；上下内边距一起加，文字仍在正中 */
+  .btn.sm { min-height: 44px; padding-block: 10px; }
+  /* 列表里的购买按钮统一宽度 */
+  .linklist .btn.buy { display: block; text-align: center; margin-top: 6px; }
+  /* .grid.m2：手机上卡片两列排布（配合 .g2 / .g4 使用） */
+  .grid.m2 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .grid.m2 > .card { padding: 12px; }
+  .grid.m2 > .card.art { padding: 0; }
+  .grid.m2 > .card.art .body { padding: 10px 12px 12px; }
+  .grid.m2 h3 { font-size: 1rem; }
+  .grid.m2 .big { font-size: 1.35rem; }
+  .grid.m2 .big small { display: block; margin-top: 2px; }
+  .chips { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .chips.c2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .chips a { padding: 6px 8px; }
+  /* 主推卡：收紧内边距，卡内表格更紧，按钮等宽 */
+  .feature { padding: 16px 14px; }
+  .feature .tbl th, .feature .tbl td { padding: 8px 6px; }
+  .feature .btns .btn { flex: 1 1 100%; text-align: center; }
+  /* 排行：名次数字收窄并浮在标题左侧，理由和「留意」用满整行 */
+  .ranklist > li { display: block; padding: 14px 0; }
+  .ranklist .no { float: left; min-width: 1.7rem; margin-right: 8px; text-align: left; font-size: 1.3rem; line-height: 1.55; }
+  .ranklist p { clear: left; }
+}
+@media print { .top, .foot, .btns, .btnrow, .tool { display: none; } body { background: #fff; } }
+
+/* 卡片标题里的链接：加高可点区域，手机上不小于 24 像素 */
+h3 a { display: inline-block; padding-block: 3px; }

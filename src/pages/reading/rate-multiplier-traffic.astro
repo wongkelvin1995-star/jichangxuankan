@@ -1,0 +1,65 @@
+---
+// 这一页独有的内容：倍率换算表、混用节点时的分段算法、20 家倍率说明里带套餐范围的几家。
+// 倍率为什么这样定，资料未写，这里不猜；第三方样本只照录登记的读数。
+import Article from '../../layouts/Article.astro';
+import { usableGb } from '../../lib/calc.mjs';
+import { N, multiplier } from '../../lib/articleview.mjs';
+import evidence from '../../../data/speed-evidence-index.json';
+
+const refs = evidence.referenceCharts;
+const ref = (id: string) => refs.find((r: any) => r.id === id)!;
+const r3 = ref('REF-03'), r6 = ref('REF-06'), r7 = ref('REF-07'), r8 = ref('REF-08');
+const mults = [0.05, 0.5, 1, 1.5, 2, 3, 5];
+const nm = (list: any[]) => list.map((x) => x.name ?? x.brand).join('、');
+// 两张样本的登记文字都按分号分段，照录，不拿里面的数再做乘除：
+//   REF-08：香港 5x 与 1x 两组节点的平均速度范围｜同一张图里的反例（别的 5x 节点慢、别的 1x 节点快）｜其他备注
+//   REF-07：节点名怎么标｜标 0.5 与标 3.0 两组节点的平均速度范围
+// 只引第一段会让人读成「倍率越高越快」，所以反例那一段必须一起引；登记改了写法就在构建时拦住。
+const [r8Hk, r8Counter] = r8.identifiers.split('；');
+const [r7Names, r7Speeds] = r7.identifiers.replace(/『/g, '“').replace(/』/g, '”').split('；');
+if (!r8Hk || !/^香港 5x/.test(r8Hk) || !r8Counter || !/5x/.test(r8Counter) || !/1x/.test(r8Counter)) throw new Error('rate-multiplier-traffic：REF-08 的登记文字改了写法，请对着原图重写“样本一”');
+if (!r7Names || !r7Speeds || !/0\.5/.test(r7Speeds) || !/3\.0/.test(r7Speeds)) throw new Error('rate-multiplier-traffic：REF-07 的登记文字改了写法，请对着原图重写“样本二”');
+const faq = [
+  { q: '倍率在哪里看？', a: `样本图里倍率写在节点名称上，例如 ${r8.id} 的标注有 ${r8.multipliers}。本站 ${N} 家的倍率说明写在品牌资料里，逐家见品牌页的线路一节。节点名上没有标注的是几倍，要问客服。` },
+  { q: '0.5 倍的节点是不是白赚？', a: `流量上是：用 1 GB 只扣 0.5 GB。速度要另看，样本图上倍率和速度没有固定的对应。样本 ${r7.id} 里，${r7Speeds}。低倍率节点的速度够不够用，要看自己线路上的读数。` },
+  { q: '不限速和倍率有关系吗？', a: '两个词说的不是一件事。不限速说的是速度上限，倍率说的是流量怎么扣。一个节点可以写着不限速，同时按 3 倍扣流量。' },
+];
+---
+<Article path="/reading/rate-multiplier-traffic/" art="pavilion" artAlt="湖畔红柱亭与垂柳" faq={faq}
+  lede={`机场倍率决定流量按几倍扣：在 3 倍节点上用掉 1 GB，套餐里扣 3 GB。${N} 家机场的倍率说明里，${multiplier.plain.length} 家写的是 1 倍、不带套餐范围，${multiplier.limited.length} 家的 1 倍带了套餐范围。别处还会遇到 0.5×、3×、5× 的节点，这里把算法讲清楚。`}
+  related={['/reading/read-speed-chart/', '/reading/one-more-gb/', '/reading/line-types/', '/reading/evening-peak-evidence/']}>
+
+  <h2>节点倍率是什么意思：换算公式</h2>
+  <p>实际可用流量 = 套餐流量 ÷ 倍率。倍率大于 1，能用的比标的少；小于 1，能用的比标的多。</p>
+  <div class="tbl"><table>
+    <caption>100 GB 套餐全程使用同一倍率节点时的实际可用流量</caption>
+    <thead><tr><th>倍率</th>{mults.map((m) => <th class="n">{m}×</th>)}</tr></thead>
+    <tbody><tr><th>实际可用</th>{mults.map((m) => <td class="n">{usableGb(100, m)} GB</td>)}</tr></tbody>
+  </table></div>
+  <p>混用几种节点时分段算。这个月在 1 倍节点用了 40 GB，在 3 倍节点用了 15 GB，一共扣 40 + 15 × 3 = 85 GB。</p>
+
+  <h2>样本图里，倍率和速度读数怎么对应</h2>
+  <p>倍率为什么这样定，资料未写。能看到的是本站存档的几张第三方测速样本里，倍率和速度读数的对应。这些样本不属于本站收录的 {N} 家品牌，只用来说明怎么读。</p>
+
+  <h3>样本一：同是 5 倍，有快有慢</h3>
+  <p>{r8.id}（{r8.time.slice(0, 16)}，{r8.line}）：倍率标注有 {r8.multipliers}。先看香港：{r8Hk}。只看这一组，会以为倍率高的节点快。同一张图里的反例：{r8Counter}。倍率高不等于速度快，它只管流量怎么扣：5 倍节点上 100 GB 相当于 {usableGb(100, 5)} GB。</p>
+
+  <h3>样本二：节点名里写着直连、优化、中转</h3>
+  <p>{r7.id}（{r7.time.slice(0, 16)}）：倍率有 {r7.multipliers}。{r7Names}。图上香港 0.5 倍的直连节点平均速度是 19.20 KB/s，3.0 倍的中转节点是 {r7.maxAvgSpeed}。整张图里，{r7Speeds}。这张图的逐行读法在<a href="/reading/read-speed-chart/">机场测速图怎么看</a>。</p>
+
+  <h3>样本三：倍率低到 0.05</h3>
+  <p>{r6.id}（{r6.time.slice(0, 16)}）：倍率有 {r6.multipliers}，{r6.identifiers.split('；')[0]}。0.05 倍的意思是用 20 GB 才扣 1 GB。</p>
+
+  <h3>样本四：只有一部分节点标了倍率</h3>
+  <p>{r3.id}（{r3.time.slice(0, 16)}）：{r3.multipliers}。{r3.identifiers}。没标的节点按几倍扣，图上没有写。</p>
+
+  <h2>机场 1x 倍率的套餐怎么核对</h2>
+  <p>{N} 家里有 {multiplier.plain.length} 家的倍率说明写的是 1 倍，不带套餐范围。另外 {multiplier.limited.length} 家的措辞带了套餐范围，原文照录：</p>
+  <ul>{multiplier.limited.map((b: any) => <li><a href={`${b.url}#network`}>{b.name}</a>：{b.network.multiplier}</li>)}</ul>
+  <p>范围以外的套餐是几倍，资料未写，买之前问客服。{multiplier.none.length > 0 && `${nm(multiplier.none)}的资料没有写倍率。`}</p>
+  <p>自己核对的办法：记下用户中心的已用流量，用某个节点下载一个已知大小的文件（比如 1 GB），再看已用流量增加了多少。增加 1 GB 上下就是 1 倍。测的时候关掉其他设备，避免别的流量混进来。</p>
+
+  <h2>比较两家价格时把倍率算进去</h2>
+  <p>假设 A 家 100 GB 卖 15 元，但你常用的节点是 2 倍；B 家 100 GB 卖 25 元，全节点 1 倍。A 家实际可用 {usableGb(100, 2)} GB，每 GB 0.3 元；B 家每 GB 0.25 元。标价低的那家，每 GB 反而高。</p>
+  <p>所以比较每 GB 的价格之前，先问一句：我会用的那些节点是几倍。写明 1 倍的套餐，价格表上的数字可以直接拿来算，各家每 GB 多少钱在<a href="/reading/same-price-traffic/">性价比机场推荐</a>里对照。</p>
+</Article>

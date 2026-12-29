@@ -1,0 +1,83 @@
+---
+import Article from '../../layouts/Article.astro';
+import { N, countText, namesBoth, subNeedSupport, iosGroups, protoSeen } from '../../lib/topicview.mjs';
+
+const needSupport = subNeedSupport.length;
+const faq = [
+  { q: 'Shadowrocket 在哪里下载？', a: '只在苹果 App Store 上架，是付费应用，需要使用非中国大陆地区的 Apple ID 购买。请在 App Store 内购买，不要使用别人共享的 Apple ID 下载，登录陌生账号有设备被远程锁定的风险。' },
+  { q: 'Shadowrocket 自带节点吗？', a: `不带。它只是客户端，节点要从机场购买。${countText(namesBoth.length)}在资料的“第三方客户端”一行点名了 Shadowrocket，各家在 iPhone 上的接入方式见<a href="/shadowrocket/airports/">Shadowrocket 机场推荐</a>。` },
+  { q: '小火箭和 Clash 的订阅通用吗？', a: 'Shadowrocket 能识别多种订阅格式，包括通用的节点订阅和 Clash 格式的配置。向客服要链接时说明你用的是 Shadowrocket。' },
+  { q: '开着小火箭很费电吗？', a: '连接开着的时候，后台应用的联网请求也会经过它。不用的时候关掉连接开关，既省电也省流量。' },
+];
+---
+<Article path="/shadowrocket/" art="pavilion" artAlt="湖畔垂柳掩映的红柱亭子，一座白石拱桥连着小岛" faq={faq}
+  lede="Shadowrocket 是 iPhone 和 iPad 上的代理客户端，图标是一枚火箭，所以中文用户叫它小火箭。它的角色和电脑上的 Clash 一样：读取订阅、按规则分流。这一页讲从添加订阅到日常使用的全部步骤，以及几种路由模式各在什么时候用。"
+  related={['/shadowrocket/airports/', '/clash/', '/clients/', '/vpn/devices/']}>
+
+  <h2>开始之前要有的两样东西</h2>
+  <ol>
+    <li><strong>Shadowrocket 应用。</strong>在 App Store 购买安装，需要非中国大陆地区的 Apple ID。</li>
+    <li><strong>一条订阅链接。</strong>来自你购买的机场。{countText(needSupport)}在资料里写了订阅要先联系客服，告诉客服你用 Shadowrocket。</li>
+  </ol>
+
+  <h2>{N} 家机场资料里和 Shadowrocket 有关的三件事</h2>
+  <ul>
+    <li><strong>支持。</strong>{countText(namesBoth.length)}在“第三方客户端”一行写了支持导入 Clash 和小火箭（Shadowrocket）。</li>
+    <li><strong>小火箭订阅要找客服。</strong>{countText(needSupport)}写了第三方客户端的订阅要先联系客服，资料里的两种写法见<a href="/clash/airports/">Clash 机场推荐</a>的“订阅怎么拿”一列。</li>
+    <li><strong>不用小火箭也有官方的路。</strong>{iosGroups.listed.length} 家在支持系统里直接列了 iOS，{iosGroups.nextin.length} 家写的是通过 Nextin 登录{iosGroups.own.length > 0 && `，${iosGroups.own.length} 家写的是官方自研客户端`}。</li>
+  </ul>
+  <p>资料里出现过的 {protoSeen.length} 种协议（{protoSeen.join('、')}）Shadowrocket 都能添加。哪几家用 Nextin、各家写的 iOS 最低版本，在<a href="/shadowrocket/airports/">Shadowrocket 机场推荐</a>的表里；官方客户端和第三方客户端的区别见<a href="/clients/">客户端知识中心</a>。</p>
+
+  <h2>Shadowrocket（小火箭）添加订阅</h2>
+  <ol>
+    <li>复制客服给的订阅链接。</li>
+    <li>打开 Shadowrocket，点首页右上角的加号。</li>
+    <li>“类型”选择 Subscribe（订阅）。</li>
+    <li>把链接粘贴到 URL 一栏，“备注”填机场名字方便辨认。</li>
+    <li>点右上角完成。回到首页，节点列表会出现在这个订阅名下。</li>
+  </ol>
+  <p>如果客服给的是“一键导入”的链接或二维码：在 Safari 里打开链接，或用小火箭左上角的扫码按钮扫描，效果和上面的手动步骤一样。</p>
+
+  <h2>连接</h2>
+  <ol>
+    <li>在节点列表里点一个节点，它前面出现圆点表示选中。</li>
+    <li>打开页面顶部的连接开关。</li>
+    <li>第一次连接时系统会弹出“添加 VPN 配置”的提示，点允许并验证锁屏密码或面容。这是 iOS 对所有代理类应用的统一要求。</li>
+    <li>状态栏出现 VPN 标志，就是连上了。</li>
+  </ol>
+  <p>想知道哪个节点延迟低，点首页的“连通性测试”，每个节点右侧会显示延迟。延迟只是参考，它和网速的关系见<a href="/reading/latency-is-not-speed/">延迟低为什么还会卡</a>。</p>
+
+  <h2>全局路由的四种模式</h2>
+  <div class="tbl wrapth"><table>
+    <thead><tr><th>模式</th><th>行为</th><th>什么时候用</th></tr></thead>
+    <tbody>
+      <tr><th>配置</th><td class="w">按配置文件里的规则分流，国内直连，境外走代理</td><td class="w">日常使用选它</td></tr>
+      <tr><th>代理</th><td class="w">所有流量都走代理</td><td class="w">某个网站在配置模式下打不开时临时切换</td></tr>
+      <tr><th>直连</th><td class="w">所有流量都不走代理</td><td class="w">想保持开关打开但暂时不用代理</td></tr>
+      <tr><th>场景</th><td class="w">按 Wi-Fi 名称或蜂窝网络自动切换上面三种</td><td class="w">例如在公司 Wi-Fi 下自动直连</td></tr>
+    </tbody>
+  </table></div>
+  <p>长期开着“代理”模式有两个代价：国内应用要绕一圈，国内流量也计入套餐。用完记得切回“配置”。</p>
+
+  <h2>更新 Shadowrocket 订阅</h2>
+  <p>机场调整节点后，旧的节点信息会失效。在首页的订阅名称上向左滑，点更新；或者在设置里打开“打开时更新”。节点突然全部超时，第一步就是更新订阅。</p>
+
+  <h2>连不上时逐项排查</h2>
+  <ol>
+    <li><strong>更新订阅。</strong>更新失败时，先关掉连接开关再更新。</li>
+    <li><strong>换节点。</strong>同地区换一个，再换地区。</li>
+    <li><strong>看流量和到期时间。</strong>机场在订阅里提供了这些信息时，订阅名称下方会显示剩余流量和到期日；没有显示就去官网用户中心看。</li>
+    <li><strong>切换网络。</strong>Wi-Fi 换成蜂窝数据试一下。只在某个 Wi-Fi 下不通，问题在那个网络。</li>
+    <li><strong>检查有没有别的代理应用开着。</strong>iOS 同一时间只允许一个应用接管网络，后开的会把先开的顶掉。</li>
+    <li><strong>更新应用。</strong>较新的协议需要新版本支持。</li>
+    <li><strong>以上都试过。</strong>把节点测试结果截图发给机场客服。</li>
+  </ol>
+
+  <h2>三个省流量的设置习惯</h2>
+  <ul>
+    <li>保持“配置”模式，不要图省事开全局代理。</li>
+    <li>在蜂窝网络下看视频前确认清晰度。按 720p 每小时约 1 GB、1080p 每小时约 2.5 GB 估算，流量差一倍多。</li>
+    <li>不用时关掉连接开关，避免后台同步和系统更新走代理。</li>
+  </ul>
+  <p>还没选好机场，接着看<a href="/shadowrocket/airports/">Shadowrocket 机场推荐</a>。</p>
+</Article>

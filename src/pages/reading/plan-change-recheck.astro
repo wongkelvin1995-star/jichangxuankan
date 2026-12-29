@@ -1,0 +1,86 @@
+---
+// 这一页独有的表：有测速的品牌，最近一次测速距统计基准日多少天、还算不算「90 天内」。
+// 天数和名单都取数据层的 STATS_DATE / speedAgeDays / speedRecency，不用页面更新日期另算一遍。
+import Article from '../../layouts/Article.astro';
+import { brands, bySlug, speedAgeDays } from '../../lib/data.mjs';
+import { N, recheck, peak } from '../../lib/articleview.mjs';
+
+const weitu = bySlug.weitu, weifeng = bySlug.weifeng, tzy = bySlug.tiziyun, dalao = bySlug.dalaoyun, sx = bySlug.shenxing;
+const sp = (b: any) => b.speed.find((s: any) => s.type === 'brand-miaoko');
+const nm = (list: any[]) => list.map((x) => x.name ?? x.brand).join('、');
+const withSpeed = recheck.ages.length;
+const byVerify: Record<string, number> = {};
+brands.forEach((b) => { byVerify[b.verifiedDate] = (byVerify[b.verifiedDate] || 0) + 1; });
+// 大佬云那一条用读数说话：它的香港节点速度中位数，和其余几份同口径测速的范围
+const dalaoHk = peak.g1.find((x) => x.b.slug === 'dalaoyun')?.hk?.medianMBs;
+const otherHk = peak.g1.filter((x) => x.b.slug !== 'dalaoyun' && x.hk).map((x) => x.hk.medianMBs);
+const faq = [
+  { q: '怎么知道机场改套餐了？', a: '把购买时的价格表截图存下来，续费前和当前页面对比。本站每个品牌页都标了资料核对日期和更新日期，首页有<a href="/#changes">最近的更新记录</a>。' },
+  { q: '机场涨价以后，已经买了的套餐会跟着变吗？', a: `资料未写。${N} 份资料里没有品牌写明已付款周期内的价格、流量和线路是否保持不变，也没有品牌对续费价格、旧档位是否保留做出承诺。以购买时的订单页和客服的文字答复为准，两样都截图留存。` },
+  { q: '本站多久复核一次？', a: '没有固定周期的承诺。规则是：资料核对日期超过 60 天的品牌会被检查脚本标出来提醒复核；页面日期只在内容实际变化时修改。' },
+];
+---
+<Article path="/reading/plan-change-recheck/" art="study" artAlt="窗前书案上摊开的书册" faq={faq}
+  lede={`一篇推荐里的每个结论都压在某几个数字上。机场套餐变化以后，数字变了，结论要重算。这里列出每类结论依赖哪些字段、变化后怎么复核，以及核对 ${N} 份资料时发现的不一致。有测速的 ${withSpeed} 家里，${recheck.stale.length} 家最近一次测速距统计基准日已超过 ${recheck.days} 天。`}
+  related={['/method/', '/reading/renewal-vs-first-order/', '/reading/plan-forms-differences/', '/samples/']}>
+
+  <h2>哪个结论压在哪个数字上</h2>
+  <div class="tbl wrapth"><table>
+    <thead><tr><th>结论</th><th>依赖的字段</th><th>什么变化会让它失效</th></tr></thead>
+    <tbody>
+      <tr><th>某预算下流量最多的一档</th><td class="w">各家各档的月付价和流量</td><td class="w">任何一家调价、增减流量、新增或下架档位</td></tr>
+      <tr><th>年付相当于几个月的月付</th><td class="w">同一档的月付价和年付价</td><td class="w">只调其中一个价格，或者改了长周期折扣</td></tr>
+      <tr><th>首单用码后的价格</th><td class="w">优惠码折扣、适用档位、适用周期</td><td class="w">换码、改适用范围、加上新用户限制</td></tr>
+      <tr><th>超额几次以内不必升档</th><td class="w">重置包价格、相邻两档差价</td><td class="w">重置包不再等于月付价，或取消重置包</td></tr>
+      <tr><th>流量包的分界用量</th><td class="w">流量包价格、入门档月付价</td><td class="w">任一价格变化</td></tr>
+      <tr><th>可核对项的数量</th><td class="w">退款原文、节点数写法、测速日期</td><td class="w">条款改写；最近一次测速距统计基准日超过 {recheck.days} 天，就失去“最近”一项</td></tr>
+      <tr><th>测速相关的描述</th><td class="w">测速记录本身</td><td class="w">品牌更换线路或节点后，旧记录不再对应现状</td></tr>
+      <tr><th>推荐顺序与推荐理由</th><td class="w">编辑部手写，不由数据生成</td><td class="w">上面任何一项变化都可能让理由不再成立，要人工重看</td></tr>
+    </tbody>
+  </table></div>
+  <p>页面上的金额、价格比较和“哪个省”，由数据在生成页面时算出，资料更新后重新生成，这部分跟着变。<a href="/#rank">推荐顺序</a>和每家的推荐理由不是算出来的，是编辑部手写的，资料变化后要人工复核，见<a href="/method/#order">核实方法里的排序说明</a>。</p>
+
+  <h2>复核一家品牌时逐项对的清单</h2>
+  <ol>
+    <li><strong>档位</strong>：名称、数量有没有变，有没有新增限时档或下架旧档。</li>
+    <li><strong>价格</strong>：每档每个付款周期的价格，逐格对。</li>
+    <li><strong>流量</strong>：每月额度；单位是 GB 还是 TB。</li>
+    <li><strong>重置规则</strong>：自然月、订单日还是 30 天；是否结转；用完后怎么补。</li>
+    <li><strong>优惠码</strong>：码本身、折扣、适用和不适用的档位与周期、新用户限制。</li>
+    <li><strong>设备与客户端</strong>：设备数、支持的系统、订阅链接的获取方式。</li>
+    <li><strong>线路与节点</strong>：节点总数、各地区数量、线路标注、协议。</li>
+    <li><strong>退款与试用</strong>：原文有没有改写。</li>
+    <li><strong>付款方式</strong>：有没有增减。</li>
+    <li><strong>测速记录</strong>：日期、口径、节点数和品牌资料是否对得上。</li>
+  </ol>
+
+  <h2>这次核对发现的不一致</h2>
+  <p>下面几处是导入 {N} 份资料时发现的。它们没有被修正成“看起来一致”，而是照原样登记，并在相关页面注明。</p>
+  <ul>
+    <li><strong>{weitu.name}</strong>：品牌资料写 {weitu.network.nodeCount} 个节点，测速图是 {sp(weitu).nodes} 个；测速日期是 {sp(weitu).time.slice(0, 10)}，距统计基准日 {speedAgeDays(weitu)} 天。</li>
+    <li><strong>{weifeng.name}</strong>：品牌资料写 {weifeng.network.nodeCount} 个节点，测速样本是 {sp(weifeng).nodes} 个。</li>
+    <li><strong>{tzy.name}</strong>：资料自己记了一笔节点数的变化（{tzy.network.extra.join('；')}），而延迟截图里能识别的是 {tzy.speed[0].nodes} 个。</li>
+    <li><strong>{dalao.name}</strong>：测速写的工具和线路与其他品牌相同，读数却差了一个量级。它的香港节点速度中位数是 {dalaoHk} MB/s，其余 {otherHk.length} 份同口径测速在 {Math.min(...otherHk)} 到 {Math.max(...otherHk)} MB/s 之间。原因资料未写，见<a href="/samples/#g1">测速记录页的说明</a>。</li>
+    <li><strong>{sx.name}</strong>：优惠码 {sx.coupon.code} 和客户端识别码只差两个字母的顺序，资料特别做了提醒。</li>
+  </ul>
+
+  <h2>资料有多新</h2>
+  <p>{N} 份资料的核对日期：{Object.entries(byVerify).sort().map(([d, n]) => `${d} 核对的 ${n} 份`).join('，')}。</p>
+  <p>测速记录的新旧差别更大。统计基准日是 {recheck.asOf}。有测速的 {withSpeed} 家里，最近一次测速在 {recheck.days} 天以内的有 {recheck.recent.length} 家，超过 {recheck.days} 天的有 {recheck.stale.length} 家；另有 {recheck.none.length} 家暂无测速记录（{nm(recheck.none)}）。</p>
+  <p class="sub">按距统计基准日的天数从近到远排列，天数相同按品牌名。资料只给了日期区间的，按区间的起始日算。</p>
+  <div class="tbl"><table>
+    <thead><tr><th>品牌</th><th>最近一次测速</th><th class="n">距统计基准日</th><th>算不算 {recheck.days} 天内</th></tr></thead>
+    <tbody>{recheck.ages.map((a) => <tr><th><a href={a.url}>{a.brand}</a></th><td class="d">{a.text}</td><td class="n">{a.days} 天</td><td class="t">{a.recent ? '算' : '不算，记录照常展示'}</td></tr>)}</tbody>
+  </table></div>
+  <p>超过 {recheck.days} 天的记录仍然展示，但不计入可核对项里“最近一次测速在 {recheck.days} 天内”这一项。</p>
+
+  <h2>读者自己怎么用这份清单</h2>
+  <p>不只是本站，你在任何地方看到的机场推荐都可以这样检验：</p>
+  <ol>
+    <li>文章有没有写资料日期。没有日期的价格表，当作过期处理。</li>
+    <li>打开品牌官网的套餐页，对一下文章里你关心的那一档的价格和流量。</li>
+    <li>对不上的时候，以官网结算页为准，并且文章里基于旧数字的结论一律不采信。</li>
+    <li>对得上，再看文章的结论是怎么从数字推出来的。推不出来的结论，比如没有测试支撑的“稳定”“最快”，直接略过。</li>
+  </ol>
+  <p>本站的页面也照这四步检验。发现本站和官网不一致时，以官网结算页为准。</p>
+</Article>

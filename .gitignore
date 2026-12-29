@@ -1,0 +1,15 @@
+# 依赖与构建产物
+node_modules/
+dist/
+dist-prod-sim/
+.astro/
+.cache/
+
+# 本机配置与密钥
+.env
+.claude/
+
+# 不进公开仓库：其他站点的页面缓存、检查报告与截图、内部待确认文档
+data/competitors/
+reports/
+docs/

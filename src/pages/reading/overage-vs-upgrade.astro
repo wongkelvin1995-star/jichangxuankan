@@ -1,0 +1,90 @@
+---
+// 这一页独有的算法：重置包 n 次的钱，对比升一档全年多付的钱，逐档给出分界次数（含持平的情况）；
+// 以及同品牌最小的不限时流量包够重置几次。
+import Article from '../../layouts/Article.astro';
+import { yuan, round2, bySlug, brands } from '../../lib/data.mjs';
+import { resetRows, packRows } from '../../lib/analysis.mjs';
+import { N, overage, upgrade, SMALL_PACK_GB } from '../../lib/articleview.mjs';
+
+const nm = (list: any[]) => list.map((x) => x.name ?? x.brand).join('、');
+const resetBrands = [...new Set(resetRows.map((r) => r.brand))];
+const ex = resetRows.find((r) => r.slug === 'lingdongyun') ?? resetRows[0];
+const scen = [1, 2, 3, 6, 12].map((n) => ({ n, reset: round2(n * ex.resetPrice), upgrade: ex.upgradeYear }));
+const repurchase = brands.filter((b) => b.rules.some((r: string) => /复购|叠加/.test(r)));
+const topup = brands.filter((b) => b.rules.some((r: string) => /加油包/.test(r)));
+const silent = brands.filter((b) => !b.rules.some((r: string) => /重置包|复购|叠加|加油包/.test(r)));
+const refundSaysUpgrade = brands.filter((b) => /补差/.test(b.support.refund || ''));
+// 分界表两列的写法。持平的情况单独写出来，不并进「超过几次就该升档」
+const within = (r: any) => {
+  if (r.tieEveryMonth) return `${r.maxResets} 次以内；${r.tieResets} 次持平`;
+  if (r.maxResets >= 12) return '12 次都是重置包省';
+  return r.tie ? `${r.maxResets} 次以内；${r.tieResets} 次持平` : `${r.maxResets} 次以内`;
+};
+const everyMonth = (r: any) => {
+  if (r.tieEveryMonth) return `每月用 ${r.tieGbFrom} 到 ${r.tieGbTo} GB：两种做法同价，升档多 ${r.upgradeMoreGb} GB。超过 ${r.tieGbTo} GB：升档省`;
+  if (r.maxResets >= 12) return `每月用量超过 ${r.doubleGb} GB 才该升档`;
+  return '升档省';
+};
+const ties = resetRows.filter((r) => r.tieEveryMonth);
+const sooner = resetRows.filter((r) => r.maxResets < 12 && !r.tieEveryMonth);
+// 同品牌最小的不限时流量包，相当于入门档重置几次的钱
+const packVsReset = resetBrands.map((name) => {
+  const r = resetRows.find((x) => x.brand === name)!;
+  const p = [...packRows].filter((x) => x.slug === r.slug).sort((a, b) => a.gb - b.gb || a.price - b.price)[0];
+  return p ? { brand: name, url: r.url, pack: p, lower: r.lower, resetPrice: r.resetPrice, times: round2(p.price / r.resetPrice) } : null;
+}).filter(Boolean) as any[];
+const faq = [
+  { q: '流量用完以后会怎样，断网还是限速？', a: `资料未写。${N} 家里有 ${upgrade.noCarry.length} 家写了未用完的流量不结转，没有品牌写明用完之后是停用还是限速。以客户端提示和客服答复为准。` },
+  { q: '机场加油包和重置包有什么不同？', a: `资料里写了“加油包”的是${nm(topup)}，没有给出价格和容量。重置包是${resetBrands.join('、')}的写法：价格等于该套餐月付价，把当期流量补满。两者买了以后重置日变不变，资料都未写，买之前问客服。` },
+  { q: '怎么知道自己这个月会不会超？', a: '月中看一次已用流量，按天数摊。到 15 号用掉一半是正好；用掉六成，照同样的速度月底会用到 120%，也就是超两成。' },
+];
+---
+<Article path="/reading/overage-vs-upgrade/" art="pine" artAlt="云海之上的山崖与古松" faq={faq}
+  lede={`机场流量用完怎么办，有三条路：当月补一次、另买不过期的流量包垫着、下个周期起升一档。哪条省钱取决于一年里会超几次。${N} 家里资料写明补流量价格的有 ${resetBrands.length} 家，这里用它们的规则把账算清。`}
+  related={['/reading/one-more-gb/', '/reading/no-expiry-packs/', '/reading/plan-change-recheck/', '/calculator/']}>
+
+  <h2>资料里写明的补流量方式</h2>
+  <ul>
+    <li><strong>同档重置包，价格等于月付价</strong>：{resetBrands.join('、')}。流量用完后花一个月的钱，把当期流量重新补满。</li>
+    {repurchase.length > 0 && <li><strong>复购或叠加流量包</strong>：{nm(repurchase)}，价格以官网为准。</li>}
+    {topup.length > 0 && <li><strong>加油包</strong>：{nm(topup)}，资料没有给出价格。</li>}
+    <li><strong>资料没有写补流量方式</strong>的有 {silent.length} 家。这些品牌超额后怎么办，需要问客服。</li>
+  </ul>
+
+  <h2>机场流量重置包：超几次以内不必升档</h2>
+  <p>升一档的全年成本 = 两档月付差价 × 12。补流量的全年成本 = 重置包价格 × 超额次数。前者大于后者时，不必升档。</p>
+  <p>以{ex.brand}为例：{ex.lower}每月 {ex.lowerGb} GB、月付 {yuan(ex.lowerPrice)}；{ex.upper}每月 {ex.upperGb} GB、月付 {yuan(ex.upperPrice)}。升档一年多付 {yuan(ex.upgradeYear)}，重置一次 {yuan(ex.resetPrice)}。</p>
+  <div class="tbl"><table>
+    <caption>{ex.brand}：{ex.lower}超额 n 次 与 升到{ex.upper} 的全年多付金额</caption>
+    <thead><tr><th>一年超额</th><th class="n">买重置包</th><th class="n">升一档</th><th>哪个省</th></tr></thead>
+    <tbody>{scen.map((s) => <tr><th>{s.n} 次</th><td class="n">{yuan(s.reset)}</td><td class="n">{yuan(s.upgrade)}</td><td class="t">{s.reset < s.upgrade ? '重置包' : s.reset === s.upgrade ? '持平' : '升档'}</td></tr>)}</tbody>
+  </table></div>
+  <p>这个例子里，12 个月每个月都重置一次，全年多付 {yuan(round2(12 * ex.resetPrice))}，仍然低于升档的 {yuan(ex.upgradeYear)}。重置一次相当于把{ex.lower}买了两份，每月 {ex.doubleGb} GB 共 {yuan(ex.lowerPrice * 2)}，比{ex.upper}的 {yuan(ex.upperPrice)} 低。每月用量超过 {ex.doubleGb} GB，要重置第二次，升档才更省。</p>
+
+  <h2>各档位的分界点</h2>
+  <p class="sub">只列资料写明重置包价格的 {resetBrands.length} 家，每家按档位从低到高。“持平”指两种做法全年花费相同。</p>
+  <div class="tbl"><table>
+    <thead><tr><th>品牌</th><th>从 → 到</th><th class="n">重置一次</th><th class="n">升档全年多付</th><th>一年超几次以内，重置包省</th><th>每个月都超的时候</th></tr></thead>
+    <tbody>{resetRows.map((r) => <tr><th><a href={r.url}>{r.brand}</a></th><td class="t">{r.lower} → {r.upper}</td><td class="n">{yuan(r.resetPrice)}</td><td class="n">{yuan(r.upgradeYear)}</td><td class="t">{within(r)}</td><td class="w">{everyMonth(r)}</td></tr>)}</tbody>
+  </table></div>
+  {ties.length > 0 && <p>有 {ties.length} 行是持平：{ties.map((r) => `${r.brand}${r.lower} → ${r.upper}`).join('、')}。高一档的月付正好是低一档的两倍，每个月都重置一次和升档花的钱一样。这时升档多拿到一些流量，重置包的好处是哪个月不超就不用付。</p>}
+  {sooner.length > 0 && <p>{sooner.map((r) => `${r.brand}${r.lower} → ${r.upper}`).join('、')}这 {sooner.length} 行，重置一次的钱已经高于两档的月付差价，超额次数多过表里的数就该升档。</p>}
+  <p>算式本身说明了方向：两档差价越大、低档月付越低，重置包能撑的次数越多。</p>
+
+  <h2>第三条路：用不限时流量包垫着</h2>
+  <p>不限时流量包超多少扣多少，剩下的留到下次。先看有重置包的这 {packVsReset.length} 家，同一品牌里两者怎么换算：</p>
+  <ul>
+    {packVsReset.map((x) => <li><a href={x.url}>{x.brand}</a>最小的流量包是{x.pack.name}，{x.pack.gb} GB，{yuan(x.pack.price)}，相当于{x.lower}重置 {x.times} 次的钱。一年超额不到 {Math.ceil(x.times)} 次，重置包花的钱少。到 {Math.ceil(x.times)} 次及以上，拿“次数 × {yuan(x.resetPrice)}”去和“{yuan(x.pack.price)}，加上这 {x.pack.gb} GB 不够时再补的重置包”比。</li>)}
+  </ul>
+  <p>没有重置包价格的品牌，流量包是资料里能查到价格的补法。{SMALL_PACK_GB} GB 以内共 {overage.smallPackCount} 档，每 GB 最低的 5 档如下，并列的一并列出，共 {overage.cheapPacks.length} 档（按每 GB 从低到高，同价按总价从低到高，再按品牌名）：</p>
+  <ul>{overage.cheapPacks.map((p: any) => <li>{p.brand}{p.name}：{p.gb} GB，{yuan(p.price)}，每 GB {p.perGb} 元</li>)}</ul>
+  <p class="note warn">流量包能否与周期套餐叠加、先扣哪一份，资料里只有{nm(repurchase) || '个别品牌'}写了支持叠加。其余品牌资料未写，先问客服，确认之后再买。全部 {packRows.length} 档流量包的对照在<a href="/reading/no-expiry-packs/">不限时流量包值不值</a>。</p>
+
+  <h2>决定之前照着做一遍</h2>
+  <ol>
+    <li>数一数过去半年超额了几次、每次超多少。</li>
+    <li>问客服三个价格：重置包、加油包或流量包、升档补差价。</li>
+    <li>拿自己的次数去对上面的算式：重置包价格 × 次数，和两档月付差价 × 12 比。每个月都超的，看上表最后一列。只有流量包可买的品牌，用每 GB 价格 × 超出的量来比。</li>
+    <li>已经年付的，升档怎么补差价先问清。{refundSaysUpgrade.length > 0 ? `资料里写到升级补差价的是${refundSaysUpgrade.map((b) => `${b.name}（原文：${b.support.refund}）`).join('、')}，其余 ${N - refundSaysUpgrade.length} 家资料未写。` : '各家资料都未写。'}月付的，到期后直接买高一档。</li>
+  </ol>
+</Article>

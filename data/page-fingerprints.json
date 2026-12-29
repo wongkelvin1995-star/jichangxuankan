@@ -1,0 +1,229 @@
+{
+  "note": "各页 title + description + 正文的指纹基线，由 scripts/check-seo.mjs 维护。不要手改；接受当前状态用 --accept。",
+  "pages": {
+    "/": {
+      "hash": "9bc74a923b200cb1",
+      "updated": "2026-12-30"
+    },
+    "/2027/": {
+      "hash": "aa9d2f8a5f11083a",
+      "updated": "2026-12-23"
+    },
+    "/2026/": {
+      "hash": "61e6643e189f809d",
+      "updated": "2026-12-23"
+    },
+    "/vpn/": {
+      "hash": "aba445e83873225d",
+      "updated": "2026-12-23"
+    },
+    "/vpn/compare/": {
+      "hash": "139e9816dfd9c776",
+      "updated": "2026-12-23"
+    },
+    "/vpn/devices/": {
+      "hash": "f591d251b2472bbc",
+      "updated": "2026-12-23"
+    },
+    "/clash/": {
+      "hash": "bb89b239a0595e46",
+      "updated": "2026-12-23"
+    },
+    "/clash/airports/": {
+      "hash": "56a529ed88dad9e7",
+      "updated": "2026-12-23"
+    },
+    "/shadowrocket/": {
+      "hash": "2ec3909776e3dd45",
+      "updated": "2026-12-23"
+    },
+    "/shadowrocket/airports/": {
+      "hash": "e6433bb7a62c267f",
+      "updated": "2026-12-23"
+    },
+    "/clients/": {
+      "hash": "7476bfad0c29422b",
+      "updated": "2026-12-23"
+    },
+    "/plans/": {
+      "hash": "d6bfe14397b06d8f",
+      "updated": "2026-12-23"
+    },
+    "/compare/": {
+      "hash": "0d7950c02a9df5f9",
+      "updated": "2026-12-23"
+    },
+    "/calculator/": {
+      "hash": "aa87b89899aab649",
+      "updated": "2026-12-23"
+    },
+    "/samples/": {
+      "hash": "a084fd4928eaf32a",
+      "updated": "2026-12-30"
+    },
+    "/method/": {
+      "hash": "aa88ff213825cb44",
+      "updated": "2026-12-30"
+    },
+    "/reading/": {
+      "hash": "3b5f1a2dcb5a10ff",
+      "updated": "2026-12-23"
+    },
+    "/about/": {
+      "hash": "064fd0a90e43875c",
+      "updated": "2026-12-23"
+    },
+    "/reading/one-more-gb/": {
+      "hash": "995d345e156ce490",
+      "updated": "2026-12-23"
+    },
+    "/reading/annual-stop-early/": {
+      "hash": "6839926cd1d1416a",
+      "updated": "2026-12-23"
+    },
+    "/reading/same-price-traffic/": {
+      "hash": "7227afb4b95bb93a",
+      "updated": "2026-12-23"
+    },
+    "/reading/first-order-vs-yearly/": {
+      "hash": "01ed03a1d76c0a45",
+      "updated": "2026-12-23"
+    },
+    "/reading/plan-forms-differences/": {
+      "hash": "d0a2a76a9fb2375c",
+      "updated": "2026-12-23"
+    },
+    "/reading/evening-peak-evidence/": {
+      "hash": "4c7e9982c4b8a461",
+      "updated": "2026-12-23"
+    },
+    "/reading/overage-vs-upgrade/": {
+      "hash": "01fa7ce0732700b3",
+      "updated": "2026-12-23"
+    },
+    "/reading/renewal-vs-first-order/": {
+      "hash": "1ded7b4e7456fc32",
+      "updated": "2026-12-23"
+    },
+    "/reading/plan-change-recheck/": {
+      "hash": "1940ccd3efe38935",
+      "updated": "2026-12-30"
+    },
+    "/reading/read-speed-chart/": {
+      "hash": "52cea4c43a7e4325",
+      "updated": "2026-12-23"
+    },
+    "/reading/latency-is-not-speed/": {
+      "hash": "85b3b3400ed4e2df",
+      "updated": "2026-12-23"
+    },
+    "/reading/rate-multiplier-traffic/": {
+      "hash": "3f9d12441791966d",
+      "updated": "2026-12-23"
+    },
+    "/reading/monthly-around-20/": {
+      "hash": "ea42b9c58c20a8ed",
+      "updated": "2026-12-23"
+    },
+    "/reading/annual-under-100/": {
+      "hash": "bec9ce51da257217",
+      "updated": "2026-12-23"
+    },
+    "/reading/no-expiry-packs/": {
+      "hash": "264788a72e46c078",
+      "updated": "2026-12-23"
+    },
+    "/reading/coupon-fine-print/": {
+      "hash": "f54ef2785c7ab9f7",
+      "updated": "2026-12-23"
+    },
+    "/reading/refund-and-trial/": {
+      "hash": "03732779b6c20908",
+      "updated": "2026-12-23"
+    },
+    "/reading/line-types/": {
+      "hash": "d6c1ee00131ca58c",
+      "updated": "2026-12-23"
+    },
+    "/plans/lingdongyun/": {
+      "hash": "b9954a6bccc2e5b1",
+      "updated": "2026-12-30"
+    },
+    "/plans/muguang/": {
+      "hash": "664b61328e388aaf",
+      "updated": "2026-12-23"
+    },
+    "/plans/weifeng/": {
+      "hash": "3828aadaf2098f2d",
+      "updated": "2026-12-23"
+    },
+    "/plans/flycat/": {
+      "hash": "11def74597ad3f87",
+      "updated": "2026-12-23"
+    },
+    "/plans/dalaoyun/": {
+      "hash": "4eba9f12471cb631",
+      "updated": "2026-12-23"
+    },
+    "/plans/flyv/": {
+      "hash": "ea44353b108fa75f",
+      "updated": "2026-12-23"
+    },
+    "/plans/wavenet/": {
+      "hash": "e7725130dd5ee629",
+      "updated": "2026-12-23"
+    },
+    "/plans/yinxingren/": {
+      "hash": "693c4e8cf752b7c5",
+      "updated": "2026-12-23"
+    },
+    "/plans/tiziyun/": {
+      "hash": "76cd89ebdcf74f5e",
+      "updated": "2026-12-23"
+    },
+    "/plans/wuyou/": {
+      "hash": "f7f1cd6d0e645944",
+      "updated": "2026-12-23"
+    },
+    "/plans/firefly/": {
+      "hash": "df379f0de1f1a57f",
+      "updated": "2026-12-23"
+    },
+    "/plans/quanqiuyun/": {
+      "hash": "35c042955bec2c51",
+      "updated": "2026-12-23"
+    },
+    "/plans/lingmao/": {
+      "hash": "0726984d72285668",
+      "updated": "2026-12-23"
+    },
+    "/plans/weitu/": {
+      "hash": "1dfd61225d8ba1c2",
+      "updated": "2026-12-23"
+    },
+    "/plans/shenxing/": {
+      "hash": "d1767d474ed0e2d0",
+      "updated": "2026-12-23"
+    },
+    "/plans/stardream/": {
+      "hash": "e300cb36d26af909",
+      "updated": "2026-12-23"
+    },
+    "/plans/kuajie/": {
+      "hash": "6e37fdef868953a1",
+      "updated": "2026-12-23"
+    },
+    "/plans/shanyue/": {
+      "hash": "7b4f74b3603ae0da",
+      "updated": "2026-12-23"
+    },
+    "/plans/guangsu/": {
+      "hash": "c16289d9b1df753b",
+      "updated": "2026-12-23"
+    },
+    "/plans/sogo/": {
+      "hash": "5fe155037597ee76",
+      "updated": "2026-12-23"
+    }
+  }
+}

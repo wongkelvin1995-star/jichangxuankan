@@ -1,0 +1,79 @@
+[
+ {
+  "name": "hero-1600",
+  "width": 1600,
+  "height": 534,
+  "avif": 49109,
+  "webp": 63060
+ },
+ {
+  "name": "hero-1100",
+  "width": 1100,
+  "height": 367,
+  "avif": 26525,
+  "webp": 35260
+ },
+ {
+  "name": "hero-m-780",
+  "width": 780,
+  "height": 473,
+  "avif": 41391,
+  "webp": 58702
+ },
+ {
+  "name": "scene-bamboo-926",
+  "width": 926,
+  "height": 419,
+  "avif": 24983,
+  "webp": 35074
+ },
+ {
+  "name": "scene-bamboo-520",
+  "width": 520,
+  "height": 235,
+  "avif": 9691,
+  "webp": 13834
+ },
+ {
+  "name": "scene-pavilion-926",
+  "width": 926,
+  "height": 419,
+  "avif": 29134,
+  "webp": 41924
+ },
+ {
+  "name": "scene-pavilion-520",
+  "width": 520,
+  "height": 235,
+  "avif": 10513,
+  "webp": 15130
+ },
+ {
+  "name": "scene-pine-926",
+  "width": 926,
+  "height": 419,
+  "avif": 30411,
+  "webp": 43784
+ },
+ {
+  "name": "scene-pine-520",
+  "width": 520,
+  "height": 235,
+  "avif": 11436,
+  "webp": 16096
+ },
+ {
+  "name": "scene-study-926",
+  "width": 926,
+  "height": 419,
+  "avif": 24991,
+  "webp": 37870
+ },
+ {
+  "name": "scene-study-520",
+  "width": 520,
+  "height": 235,
+  "avif": 9262,
+  "webp": 14390
+ }
+]

@@ -1,0 +1,157 @@
+---
+import '../styles/global.css';
+import { site, abs } from '../../site.config.mjs';
+import { page, crumbs, pageByPath } from '../lib/registry.mjs';
+import { buildGraph, crumbLabel } from '../lib/seo.mjs';
+
+interface Props {
+  path: string;
+  faq?: { q: string; a: string }[];
+  itemList?: { name: string; items: { name: string; path: string }[] } | null;
+  preloadHero?: boolean;
+  noindex?: boolean;
+  bare?: { title: string; description: string };
+  /** 页面上实际出现的题图（站内路径），写进 Article / BlogPosting 的 image */
+  image?: string;
+}
+const { path, faq = [], itemList = null, preloadHero = false, noindex = false, bare, image } = Astro.props;
+const p = bare ? { path, title: bare.title, description: bare.description, kind: 'util', h1: bare.title, published: '', updated: '' } : page(path);
+// 首页标题是站长写死的一句，整个 <title> 只放这一句，不接站名；其余页面接站名。
+const fullTitle = !bare && path === '/' ? p.title : `${p.title} - ${site.name}`;
+const trail = bare ? [] : crumbs(path);
+const robots = !site.isProd || noindex ? 'noindex, nofollow' : 'index, follow, max-image-preview:large';
+const canonical = site.isProd && !noindex ? abs(path) : '';
+const ogImage = site.isProd ? abs('/images/og-default.jpg') : '';
+const graph = bare ? null : buildGraph(p, { faq, itemList, image });
+const top = ['/', '/plans/', '/compare/', '/calculator/', '/samples/', '/vpn/', '/clash/', '/shadowrocket/', '/reading/'].map((x) => pageByPath[x]);
+// 页脚链接：只写路径的条目用登记表里的短名；带关键词的入口在这里写死短标签，不依赖登记表的 nav 字段。
+// 同一个地址在页脚只出现一次。
+const footCols: { h: string; links: (string | [string, string])[] }[] = [
+  { h: '年度机场推荐', links: [['/', '机场推荐首页'], ['/2027/', '2027 机场推荐'], ['/2026/', '2026 机场推荐回顾'], ['/reading/monthly-around-20/', '便宜机场推荐'], ['/reading/same-price-traffic/', '性价比机场推荐'], '/plans/'] },
+  { h: '专题', links: [['/vpn/', 'VPN 推荐'], '/clash/', ['/clash/airports/', 'Clash 机场推荐'], ['/shadowrocket/', 'Shadowrocket 小火箭'], ['/shadowrocket/airports/', 'Shadowrocket 机场推荐'], '/clients/'] },
+  { h: '工具与数据', links: ['/compare/', '/calculator/', '/samples/', '/method/'] },
+  { h: '阅读与说明', links: ['/reading/', '/about/'] },
+];
+const foot = footCols.map((col) => ({
+  h: col.h,
+  links: col.links.map((l) => {
+    const [href, label] = typeof l === 'string' ? [l, ''] : l;
+    const x = page(href);
+    return { href, label: label || x.nav || x.h1 };
+  }),
+}));
+const footHrefs = foot.flatMap((c) => c.links.map((l) => l.href));
+if (new Set(footHrefs).size !== footHrefs.length) throw new Error('页脚里有重复的链接地址');
+const isCurrent = (x: string) => (x === '/' ? path === '/' : path.startsWith(x));
+---
+<!doctype html>
+<html lang={site.lang}>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>{fullTitle}</title>
+<meta name="description" content={p.description} />
+<meta name="robots" content={robots} />
+{canonical && <link rel="canonical" href={canonical} />}
+{site.isProd && site.bingVerification && <meta name="msvalidate.01" content={site.bingVerification} />}
+<meta property="og:type" content={p.kind === 'article' || p.kind === 'topic' ? 'article' : 'website'} />
+<meta property="og:site_name" content={site.name} />
+<meta property="og:locale" content="zh_CN" />
+<meta property="og:title" content={p.title} />
+<meta property="og:description" content={p.description} />
+{canonical && <meta property="og:url" content={canonical} />}
+{ogImage && <meta property="og:image" content={ogImage} />}
+{ogImage && <meta property="og:image:width" content="1200" />}
+{ogImage && <meta property="og:image:height" content="630" />}
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="theme-color" content="#f5eedd" />
+<meta name="color-scheme" content="only light" />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="alternate" type="application/rss+xml" title={`${site.name} 更新`} href="/rss.xml" />
+{preloadHero && <link rel="preload" as="image" type="image/avif" media="(max-width: 760px)" href="/images/art/hero-m-780.avif" fetchpriority="high" />}
+{preloadHero && <link rel="preload" as="image" type="image/avif" media="(min-width: 761px)" href="/images/art/hero-1600.avif" imagesrcset="/images/art/hero-1100.avif 1100w, /images/art/hero-1600.avif 1600w" imagesizes="100vw" fetchpriority="high" />}
+{graph && <script type="application/ld+json" set:html={JSON.stringify(graph)} />}
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brandmark" href="/" aria-label={`${site.name} 首页`}><span class="seal" aria-hidden="true">{site.name.slice(-1)}</span>{site.name}</a>
+    <nav class="nav" aria-label="主导航">
+      {top.map((t) => <a href={t.path} aria-current={isCurrent(t.path) ? 'page' : undefined}>{t.nav}</a>)}
+    </nav>
+  </div>
+</header>
+{/* 手机上主导航要横滑：载入时把当前栏目滚进可见范围；滑动过以后加 .sc，左缘也出现渐隐 */}
+<script is:inline>(function(){var n=document.querySelector('.nav'),c=n&&n.querySelector('[aria-current]');if(!n)return;function s(){n.classList.toggle('sc',n.scrollLeft>8)}if(c)n.scrollLeft=c.offsetLeft-n.offsetLeft-24;s();n.addEventListener('scroll',s,{passive:true})})()</script>
+<main id="main">
+  {trail.length > 1 && (
+    <nav class="crumbs wrap" aria-label="面包屑">
+      <ol>
+        {trail.map((c, i) => <li>{i < trail.length - 1 ? <a href={c.path}>{crumbLabel(c)}</a> : <span aria-current="page">{crumbLabel(c)}</span>}</li>)}
+      </ol>
+    </nav>
+  )}
+  <slot />
+</main>
+<footer class="foot">
+  <div class="wrap">
+    <nav aria-label="页脚导航">
+      {foot.map((col) => (
+        <div>
+          <p class="foot-h">{col.h}</p>
+          <ul>{col.links.map((l) => <li><a href={l.href}>{l.label}</a></li>)}</ul>
+        </div>
+      ))}
+    </nav>
+    <p class="legal">{site.name}整理的是公开的套餐资料与测速记录，价格和条款以各品牌结算页为准。本站收录的品牌均带推广链接，读者通过链接购买时本站可能获得佣金，详见<a href="/about/#disclosure">利益披露</a>。请遵守所在地法律法规使用网络服务。</p>
+    <p class="foot-links"><span>订阅更新：<a href="/rss.xml">RSS</a></span><a href="/about/#correction">纠错</a></p>
+  </div>
+</footer>
+{/*
+  表格的三件事，都要量过实际版面才能定，所以放在脚本里（不开脚本时表格照常可读、可触摸滚动）：
+  1. 文字列的宽度：没有手工标类的 td，按整列最长的一格归类。很长的列加 w（最小 16em），只放记号或两三个字的列加 c（不设最小宽度），整列都是日期的加 d（不换行）。
+  2. 确实滚得动的 .tbl 加 tabindex、role="region" 和名称（取表题，没有表题取前一个标题），键盘能聚焦后用方向键滚动。
+     横向滚得动、首列又是短表头（品牌名）的表加 .pin，首列吸附；有跨行格（rowspan）的表各行首格不在同一列，不加。
+  3. 带 data-open="表格容器 id" 的按钮：把对应的 .tbl 折叠成前 12 行，点按钮展开。
+*/}
+<script is:inline>
+(function () {
+  var d = document, each = function (l, f) { Array.prototype.forEach.call(l, f); }, boxes = [], last = '';
+  each(d.querySelectorAll('[data-open]'), function (b) {
+    var t = d.getElementById(b.getAttribute('data-open'));
+    if (!t) return;
+    t.classList.add('fold'); b.hidden = false;
+    b.addEventListener('click', function () { t.classList.add('open'); b.hidden = true; });
+  });
+  each(d.querySelectorAll('main h2,main h3,main h4,.tbl'), function (e) {
+    if (!e.classList.contains('tbl')) { last = e.textContent.trim(); return; }
+    var t = e.querySelector('table'), body = t && t.tBodies[0];
+    if (!body) return;
+    e._name = (t.caption ? t.caption.textContent.trim() : last) || '表格';
+    e._kv = t.classList.contains('kv');
+    e._first = !t.querySelector('[rowspan]') && body.rows[0] && body.rows[0].cells[0];
+    boxes.push(e);
+    if (e._kv) return;
+    var len = [], date = [];
+    each(body.rows, function (r) { each(r.cells, function (c, i) { if (c.colSpan !== 1) return; var s = c.textContent.trim(); len[i] = Math.max(len[i] || 0, s.length); if (s && date[i] !== false) date[i] = /^\d{4}-\d\d-\d\d/.test(s); }); });
+    each(body.rows, function (r) { each(r.cells, function (c, i) { if (c.tagName === 'TD' && !c.className && c.colSpan === 1) { if (date[i] && len[i] <= 26) c.className = 'd'; else if (len[i] >= 24) c.className = 'w'; else if (len[i] <= 3) c.className = 'c'; } }); });
+  });
+  function mark() {
+    // 先量完再改，避免逐个表格反复触发排版
+    var m = boxes.map(function (e) {
+      var f = e._first, x = e.scrollWidth > e.clientWidth + 1;
+      return { x: x, y: e.scrollHeight > e.clientHeight + 1, pin: x && !e._kv && !!f && f.tagName === 'TH' && f.offsetWidth <= e.clientWidth * 0.42 };
+    });
+    boxes.forEach(function (e, i) {
+      if (m[i].x || m[i].y) { e.tabIndex = 0; e.setAttribute('role', 'region'); e.setAttribute('aria-label', e._name + '（表格可滚动）'); }
+      else { e.removeAttribute('tabindex'); e.removeAttribute('role'); e.removeAttribute('aria-label'); }
+      if (e._auto === undefined) e._auto = !e.classList.contains('pin');
+      if (e._auto) e.classList.toggle('pin', m[i].pin);
+    });
+  }
+  mark(); addEventListener('resize', mark); addEventListener('load', mark);
+})();
+</script>
+</body>
+</html>

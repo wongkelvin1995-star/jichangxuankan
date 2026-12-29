@@ -1,0 +1,68 @@
+---
+// 这一页独有的表：20 家退款、试用条款原文 + 归类 + 付款方式 + 客服时间，按归类分组。
+// 归类只用数据层的 refundClass / trialClass 和 REFUND_LABEL / TRIAL_LABEL，不另起名字。
+import Article from '../../layouts/Article.astro';
+import { yuan, REFUND_LABEL, TRIAL_LABEL } from '../../lib/data.mjs';
+import { N, refund, countText, peak } from '../../lib/articleview.mjs';
+
+const { rows, groups, trial } = refund;
+const nm = (list: any[]) => list.map((x) => x.name ?? x.brand).join('、');
+const quote = (list: any[]) => list.map((b) => `${b.name}写的是“${b.support.refund}”`).join('，');
+// 「需问客服」里有两家的原文容易被读成别的意思，单独点出来；资料改了就不再输出
+const askSpecial = groups.ask.filter((b: any) => /可申请退款|特殊商品/.test(b.support.refund));
+const cheapestText = refund.cheapest.map((r: any) => `${r.brand}${r.plan}（${yuan(r.price)}）`).join('、');
+const faq = [
+  { q: '机场能退款吗？', a: `看哪一家。${N} 家里，${REFUND_LABEL.yes}的有 ${groups.yes.length} 家，${REFUND_LABEL.no}的有 ${groups.no.length} 家，其余 ${groups.ask.length} 家${REFUND_LABEL.ask}。逐家原文在上面的表里。` },
+  { q: '写着“支持退款”就一定能退吗？', a: `不一定。${quote(groups.yes)}。两句都带着限定，只说明有退款这条路，不保证你的情况符合条件。` },
+  { q: '没有免费试用，怎么判断好不好用？', a: `先月付一个月。${N} 家常规档里最低月付最低的三家是${cheapestText}，限时档另计。一个月的花费就是试用成本的上限。月付 20 元以内的全部档位见<a href="/reading/monthly-around-20/">便宜机场推荐</a>。` },
+  { q: '用 USDT 付款能退吗？', a: `资料未写。${N} 份资料里没有品牌说明 USDT 付款怎么退。在意退款的话，付款前把退款走什么渠道问清楚，留文字记录。` },
+];
+---
+<Article path="/reading/refund-and-trial/" art="bamboo" artAlt="溪边翠竹" faq={faq}
+  lede={`${N} 家机场里，${REFUND_LABEL.yes}的有 ${groups.yes.length} 家，${REFUND_LABEL.no}的有 ${groups.no.length} 家，其余 ${groups.ask.length} 家${REFUND_LABEL.ask}。机场免费试用这一项，${N} 家都没有写明提供：${trial.no.length} 家写明没有，${trial.ask.length} 家${TRIAL_LABEL.ask}${trial.unknown.length > 0 ? `，${trial.unknown.length} 家${TRIAL_LABEL.unknown}` : ''}。`}
+  related={['/reading/annual-stop-early/', '/reading/monthly-around-20/', '/reading/plan-change-recheck/', '/method/']}>
+
+  <h2>{N} 家退款与试用条款原文</h2>
+  <p class="sub">“退款原文”“试用原文”两列是品牌资料里的原话，两列“归类”是本站的判断，标准见<a href="/method/#checks">可核对项说明</a>。先按退款归类分组：{REFUND_LABEL.yes}、{REFUND_LABEL.no}、{REFUND_LABEL.ask}；组内按品牌名。</p>
+  <div class="tbl"><table>
+    <thead><tr><th>品牌</th><th>退款原文</th><th>退款归类</th><th>试用原文</th><th>试用归类</th><th>付款方式</th><th>客服时间</th></tr></thead>
+    <tbody>{rows.map((r: any) => <tr><th><a href={`${r.url}#support`}>{r.brand}</a></th><td class="w">{r.refund}</td><td class="t">{r.refundLabel}</td><td class="w">{r.trial || TRIAL_LABEL.unknown}</td><td class="t">{r.trialLabel}</td><td class="w">{r.payment}</td><td class="t">{r.hours}</td></tr>)}</tbody>
+  </table></div>
+  {refund.noHours.length > 0 && <p>客服时间一列，{nm(refund.noHours)}的资料没有写。</p>}
+
+  <h2>三类退款说法各意味着什么</h2>
+  <h3>{REFUND_LABEL.yes}（{groups.yes.length} 家）</h3>
+  <p>{nm(groups.yes)}。有退款通道，条件没有写全。付款前问清三件事：多少天内可以申请、已用流量超过多少就不能退、退款按什么比例算。</p>
+  <h3>{REFUND_LABEL.no}（{groups.no.length} 家）</h3>
+  <p>{nm(groups.no)}。说法明确，处理起来也简单：第一单只买月付，把损失上限控制在一个月。</p>
+  <h3>{REFUND_LABEL.ask}（{groups.ask.length} 家）</h3>
+  <p>这一类最多。资料里没有可以引用的退款条件，能不能退要看客服当时的答复。做决定时按不能退来算。</p>
+  {askSpecial.length > 0 && <ul>{askSpecial.map((b: any) => <li>{b.name}的原文是“{b.support.refund}”。{/可申请退款/.test(b.support.refund) ? '只写了可以申请，没有写条件，所以归在这一类。' : '哪些算特殊商品，资料未写，要向客服确认。'}</li>)}</ul>}
+
+  <h2>试用：{N} 家都没有写明提供免费试用</h2>
+  <ul>
+    <li><strong>{TRIAL_LABEL.no}</strong>：{trial.no.length} 家。</li>
+    <li><strong>{TRIAL_LABEL.ask}</strong>：{trial.ask.length} 家{trial.ask.length > 0 && `（${nm(trial.ask)}）`}。</li>
+    {trial.unknown.length > 0 && <li><strong>{TRIAL_LABEL.unknown}</strong>：{trial.unknown.length} 家（{nm(trial.unknown)}）。资料里没有试用说明，不等于有，也不等于没有。</li>}
+  </ul>
+
+  <h2>付款前发给客服的问题</h2>
+  <p>下面这几句可以直接复制去问，回答留截图：</p>
+  <ol>
+    <li>我准备买某某档的某某周期，如果用了几天觉得不合适，可以退款吗？</li>
+    <li>可以的话，申请期限是几天？已用流量有没有上限？</li>
+    <li>退款是全额还是按剩余时间折算？原路退回吗？</li>
+    <li>我想用 Clash 或 Shadowrocket，订阅链接是付款后马上能给吗？</li>
+    <li>有没有可以试用的节点或短期套餐？</li>
+  </ol>
+  <p>第四个问题和退款有关：{countText(refund.subAsk.length)}写了订阅链接要联系客服才能拿到。只打算用第三方客户端的人，拿不到链接就等于买了用不上。</p>
+
+  <h2>没有机场试用时怎样把风险压到最低</h2>
+  <ul>
+    <li>第一单月付。月付折合下来比年付贵，贵出来的部分买的是反悔的余地。</li>
+    <li>这一个月里，在自己平时上网的时段去用，晚上也要用。资料里的 {peak.g1.length} 份批量测速只有 {peak.g1Peak.length} 份测在晚上 8 点以后，见<a href="/reading/evening-peak-evidence/">晚高峰测速能证明什么</a>。</li>
+    <li>把手机、电脑等常用设备都登录试一遍，确认客户端能装、能连。</li>
+    {refund.noWechat.length > 0 && <li>留意付款方式，这 {refund.noWechat.length} 家的资料里微信不在直接可用的付款方式中：{refund.noWechat.map((b: any) => `${b.name}（${b.support.payment}）`).join('、')}。</li>}
+    <li>用下来满意，再看<a href="/reading/annual-stop-early/">提前停用，年付还划算吗</a>，决定要不要换长周期。</li>
+  </ul>
+</Article>

@@ -1,0 +1,85 @@
+---
+import Article from '../layouts/Article.astro';
+import { brands } from '../lib/data.mjs';
+import { hasRouter } from '../lib/analysis.mjs';
+import { N, names, countText, sysGroups, otherDeviceBrands, otherDeviceText, iosGroups, subNeedSupport, officialDownload } from '../lib/topicview.mjs';
+
+const sys = (b: any, re: RegExp) => re.test(b.client.systems);
+// 路由器一列看「支持系统」和「设备数」两行：有的品牌把路由器写在设备数那一句里。
+// ask：这两行没写路由器，但资料另有「电视盒子、软路由等其他设备」一行写了先咨询客服的品牌，格子里写「先问客服」，不打 ✓ 也不写「—」
+const cols: { h: string; ok: (b: any) => boolean; ask?: (b: any) => boolean }[] = [
+  { h: 'Windows', ok: (b) => sys(b, /Windows/) }, { h: 'macOS', ok: (b) => sys(b, /macOS/) }, { h: 'Android', ok: (b) => sys(b, /Android/) }, { h: 'iOS', ok: (b) => sys(b, /iOS/) },
+  { h: 'Linux', ok: (b) => sys(b, /Linux/) }, { h: '路由器', ok: hasRouter, ask: (b) => otherDeviceBrands.includes(b) },
+];
+const mark = (c: (typeof cols)[number], b: any) => (c.ok(b) ? '✓' : c.ask && c.ask(b) ? '先问客服' : '—');
+const four = cols.slice(0, 4);
+const allFour = brands.filter((b) => four.every((c) => c.ok(b)));
+// 路由器写在哪一行：支持系统里，还是设备数那一句里
+const routerInDevices = sysGroups.router.filter((b) => !/路由/.test(b.client.systems));
+// 这几家设备数的原文逐字相同时才加引号引用
+const routerQuote = new Set(routerInDevices.map((b) => b.client.devices)).size === 1 ? routerInDevices[0].client.devices : null;
+// 资料写了最低系统版本的品牌：每个系统出现过哪些版本号
+const minVersions = four.map((c) => ({ h: c.h, list: [...new Set(sysGroups.versions.map((b) => (b.client.systems.match(new RegExp(`${c.h}\\s*([\\d.]+)\\s*及以上`)) || [])[1]).filter(Boolean))] })).filter((x) => x.list.length);
+const faq = [
+  { q: '官方客户端和第三方客户端，速度有差别吗？', a: '连的是同一批节点，速度由节点决定。差别在功能和控制权上：第三方客户端可以自己改规则，官方客户端不用处理订阅。' },
+  { q: '订阅链接泄露了怎么办？', a: '马上联系客服重置订阅。旧链接失效后，在你自己的所有设备上换成新链接。订阅链接等同于账号，不要发到群里，也不要贴进不明网站的“订阅转换”工具。' },
+  { q: '可以同时装官方客户端和 Clash 吗？', a: '可以都装，但同一时间只开一个。两个代理客户端同时运行会互相覆盖系统的网络设置。' },
+  { q: '换手机后要重新买吗？', a: '不用。官方客户端在新手机上登录账号即可；第三方客户端重新导入订阅链接即可。套餐跟着账号走。' },
+];
+---
+<Article path="/clients/" art="study" artAlt="窗前书案：摊开的书、笔筒与一瓶红梅，窗外是远山" faq={faq}
+  lede={`买了机场之后，用什么把它接到设备上？有三种方式：官方客户端账号登录、订阅链接导入第三方客户端、在路由器上配置。${countText(officialDownload.length)}在资料里写了客户端从官网下载，后两种要先向客服要订阅链接。`}
+  related={['/clash/', '/shadowrocket/', '/vpn/devices/', '/reading/refund-and-trial/']}>
+
+  <h2>机场怎么用：三种接入方式</h2>
+  <div class="tbl wrapth"><table>
+    <thead><tr><th>方式</th><th>怎么做</th><th>好处</th><th>代价</th></tr></thead>
+    <tbody>
+      <tr><th>官方客户端</th><td class="w">下载品牌自己的应用，账号登录，点连接</td><td class="w">不用处理订阅链接，出问题可以直接问客服</td><td class="w">功能固定，每家机场各装一个应用</td></tr>
+      <tr><th>第三方客户端</th><td class="w">向客服要订阅链接，导入 Clash、Shadowrocket 等</td><td class="w">规则可以自己改，一个应用管理多家订阅</td><td class="w">要多一步找客服，出问题要自己排查</td></tr>
+      <tr><th>路由器</th><td class="w">在路由器的代理插件里填订阅链接</td><td class="w">全屋设备包括电视都能用，设备上不用装任何东西</td><td class="w">需要支持的路由器和一定动手能力，全屋流量都计入套餐</td></tr>
+    </tbody>
+  </table></div>
+  <p>第一次用，选官方客户端。等到你确实需要改规则、接电视或者同时用两家机场时，再换第二种或第三种。</p>
+
+  <h2>{N} 家机场客户端支持的系统</h2>
+  <p class="sub">根据各品牌资料的“支持系统”和“设备数”两行整理。✓ 表示资料写明支持或提到，— 表示这两行没有写{otherDeviceBrands.length > 0 && '，“先问客服”表示资料另有一行把这类设备写成先咨询客服'}。</p>
+  <div class="tbl pin"><table>
+    <thead><tr><th>品牌</th>{cols.map((c) => <th class="c">{c.h}</th>)}</tr></thead>
+    <tbody>{brands.map((b) => <tr><th><a href={`${b.url}#client`}>{b.name}</a></th>{cols.map((c) => <td class="c">{mark(c, b)}</td>)}</tr>)}</tbody>
+  </table></div>
+  <ul>
+    <li>Windows、macOS、Android、iOS 四个系统，{countText(allFour.length)}写了。</li>
+    <li>资料写明支持 Linux 的有 {sysGroups.linux.length} 家：{names(sysGroups.linux)}。</li>
+    <li>支持系统或设备数里写了路由器、软路由的有 {sysGroups.router.length} 家：{names(sysGroups.router)}。{routerInDevices.length > 0 && `其中${names(routerInDevices)}是在设备数那一句里提到的${routerQuote ? `，原文是“${routerQuote}”` : ''}。`}{otherDeviceText() && `${otherDeviceText()}，不算写明支持。`}</li>
+    <li>iOS 一列打了 ✓ 不等于装法相同：{iosGroups.nextin.length} 家写的是通过 Nextin 登录{iosGroups.own.length > 0 && `，${iosGroups.own.length} 家写的是官方自研客户端`}。逐家的 iOS 接入方式在<a href="/shadowrocket/airports/">Shadowrocket 机场推荐</a>的表里。</li>
+    {sysGroups.versions.length > 0 && <li>写了最低系统版本的有 {sysGroups.versions.length} 家（{names(sysGroups.versions)}）：{minVersions.map((x) => `${x.h} ${x.list.join(' 或 ')} 及以上`).join('、')}。其余 {N - sysGroups.versions.length} 家资料未写，旧设备先问客服。</li>}
+  </ul>
+
+  <h2>机场订阅链接怎么拿</h2>
+  <p>{countText(subNeedSupport.length)}在资料里写了第三方客户端的订阅要先联系客服，没有写原因。资料里有两种写法，逐家是哪一种，在<a href="/clash/airports/">Clash 机场推荐</a>的“订阅怎么拿”一列。</p>
+  <p>对用户来说，影响有三点：</p>
+  <ol>
+    <li><strong>付款后不能马上用第三方客户端。</strong>要等客服回复，多久能回资料没有写。</li>
+    <li><strong>这段时间可以先用官方客户端。</strong>账号登录不需要订阅链接。</li>
+    <li><strong>付款前就该问清。</strong>哪些套餐可以开通、多久能给、给的是什么格式。</li>
+  </ol>
+
+  <h2>向客服要订阅时怎么说</h2>
+  <p>把下面三项信息一次说全：</p>
+  <ul>
+    <li>你的账号（注册邮箱）和已购买的套餐名称。</li>
+    <li>你要用的客户端名称和系统，例如“Windows 上的 Clash Verge Rev”或“iPhone 上的 Shadowrocket”。</li>
+    <li>是否需要在路由器上使用。</li>
+  </ul>
+  <p>拿到链接后先在一台设备上导入测试，确认节点能显示、能连接，再配置其他设备。</p>
+
+  <h2>接下来看哪一页</h2>
+  <ul>
+    <li>电脑或安卓，想用 Clash：<a href="/clash/">Clash 是什么，怎么用</a>，挑机场看<a href="/clash/airports/">Clash 机场推荐</a>。</li>
+    <li>iPhone 或 iPad：<a href="/shadowrocket/">Shadowrocket 小火箭怎么用</a>，挑机场看<a href="/shadowrocket/airports/">Shadowrocket 机场推荐</a>。</li>
+    <li>家里多台设备或想接电视：<a href="/vpn/devices/">多设备同时使用怎么选套餐</a>。</li>
+    <li>拿不准该买 VPN 还是机场，先看各适合谁：<a href="/vpn/">VPN 推荐</a>。</li>
+    <li>还没分清 VPN 和机场：<a href="/vpn/compare/">VPN 与机场有什么区别</a>。</li>
+  </ul>
+</Article>

@@ -1,0 +1,92 @@
+---
+// 「便宜机场 / 便宜机场推荐」的落地页。月付 20 元以内的档位清单只在这一页逐档列出，别的页面写一句话再链过来。
+import Article from '../../layouts/Article.astro';
+import Buy from '../../components/Buy.astro';
+import { yuan } from '../../lib/data.mjs';
+import { N, cheap, CHEAP_LINE, NEXT_LINE, value } from '../../lib/articleview.mjs';
+
+const { under, next, limited, cost } = cheap;
+const nm = (list: any[]) => list.map((x) => x.name ?? x.brand).join('、');
+const offerName = (o: any) => `${o.brand}${o.plan}`;
+const lowestText = cheap.lowest.map(offerName).join('、');
+const priceGap = Math.round((Math.max(...under.map((o) => o.price)) - Math.min(...under.map((o) => o.price))) * 100) / 100;
+const leastGb = under.filter((o) => o.gb === cost.gbUnder.min);
+const nextMost = next.filter((o) => o.gb === cost.gbNext.max);
+const nextLeast = next.filter((o) => o.gb === cost.gbNext.min);
+const nextNoCoupon = next.filter((o) => !o.coupon);
+const firstOnlyNew = cheap.firstOnly.filter((o) => o.newOnly === true);
+// 导语第二句直接给“代价”的数：退款归类和测速新旧各有几家。家数是 0 的那一类不写出来
+const listed = (parts: (string | false)[]) => parts.filter(Boolean).join('，');
+const refundLede = listed([cost.refundYes.length > 0 && `资料写明支持退款的 ${cost.refundYes.length} 家`, cost.refundAsk.length > 0 && `要先问客服的 ${cost.refundAsk.length} 家`, cost.refundNo.length > 0 && `写明不退款的 ${cost.refundNo.length} 家`]);
+const speedLede = listed([cost.noSpeed.length > 0 && `暂无测速记录的 ${cost.noSpeed.length} 家`, cost.staleSpeed.length > 0 && `最近一次测速超过 90 天的 ${cost.staleSpeed.length} 家`, cost.recentSpeed.length > 0 && `90 天以内的 ${cost.recentSpeed.length} 家`]);
+// 常见问题第三条：这几档里哪几档只能月付、哪几档退款要先问客服，逐档点名
+const refundAskOffers = under.filter((o) => o.refund === 'ask');
+const refundYesOffers = under.filter((o) => o.refund === 'yes');
+const refundNoOffers = under.filter((o) => o.refund === 'no');
+// 常见问题里写了「20 元以内这几家都没有按周期档位区分线路」，资料变了要在构建时拦住
+if (cheap.tiered.some((t) => cost.brands.includes(t.b))) throw new Error('monthly-around-20：按档位分线路的品牌进入了 20 元以内的清单，常见问题第二条要重写');
+
+const faq = [
+  { q: '有没有比 20 元更便宜的买法？', a: `有，但不是月付。年付小包折合每月 ${yuan(cheap.packs.perMonth.min)} 到 ${yuan(cheap.packs.perMonth.max)}，每月 ${cheap.packs.gb.min} 到 ${cheap.packs.gb.max} GB，要一次付清一年，逐档对照见<a href="/reading/annual-under-100/">年付机场推荐</a>。用量很少又不固定的，另见<a href="/reading/no-expiry-packs/">不限时流量包值不值</a>。` },
+  { q: '便宜的档位，线路会不会和贵的档位不一样？', a: `要看资料怎么写。月付 ${CHEAP_LINE} 元以内这 ${under.length} 档所属的 ${cost.brands.length} 家，资料都没有按周期档位区分线路。按档位写线路的是${nm(cheap.tiered.map((t) => t.b))}，它们的入门档都是 ${yuan(NEXT_LINE)}，原文见上面“多付 5 元”一节。其余品牌的资料没有逐档说明，各档是否共用节点无法从资料判断，下单前问客服。` },
+  { q: `这 ${under.length} 档里哪几档只能月付，哪几档退款要先问客服？`, a: `${cost.monthOnly.length > 0 ? `只能月付的有 ${cost.monthOnly.length} 档：${cost.monthOnly.map(offerName).join('、')}，没有季付和年付。` : `这 ${under.length} 档都不止月付一种周期。`}${refundAskOffers.length > 0 ? `退款要先问客服的有 ${refundAskOffers.length} 档：${refundAskOffers.map(offerName).join('、')}。` : ''}${refundYesOffers.length > 0 ? `资料写明支持退款的是${refundYesOffers.map(offerName).join('、')}。` : ''}${refundNoOffers.length > 0 ? `资料写明不退款的是${refundNoOffers.map(offerName).join('、')}。` : ''}要问客服的那几档，付款前把“什么情况能退、退多少”问成文字。条款原文见<a href="/reading/refund-and-trial/">机场退款与试用条款对照</a>。` },
+  { q: '便宜机场里哪一档每 GB 的价格低？', a: `月付 ${CHEAP_LINE} 元以内，每 GB 在 ${cost.perGbUnder.min} 元到 ${cost.perGbUnder.max} 元之间，最低的是${under.filter((o) => o.perGb === cost.perGbUnder.min).map(offerName).join('、')}。把范围放到全部 ${value.offerCount} 档，怎么按每 GB 比，见<a href="/reading/same-price-traffic/">性价比机场推荐</a>。` },
+];
+---
+<Article path="/reading/monthly-around-20/" art="bamboo" artAlt="溪边翠竹与小鸟" faq={faq}
+  lede={`这份便宜机场推荐只回答两个问题：便宜到什么程度，便宜的代价是什么。${N} 家机场的常规周期套餐里，月付不超过 ${CHEAP_LINE} 元的 ${under.length} 档分属 ${cost.brands.length} 家：${refundLede}；${speedLede}。月付最低的常规档是${lowestText}的 ${yuan(cheap.lowest[0].price)}（限时档另计），这 ${under.length} 档每月给 ${cost.gbUnder.min} 到 ${cost.gbUnder.max} GB。`}
+  related={['/reading/same-price-traffic/', '/reading/annual-under-100/', '/reading/coupon-fine-print/', '/reading/refund-and-trial/']}>
+
+  <h2>便宜机场便宜到什么程度：月付 20 元机场共 {under.length} 档</h2>
+  <p class="sub">按月付从低到高排列；月付相同的，流量多的在前，再按品牌名。价格是原价，“首单用码后”是第一个月用优惠码的价格。</p>
+  <div class="tbl"><table>
+    <thead><tr><th>品牌</th><th>套餐</th><th class="n">月付</th><th class="n">每月流量</th><th class="n">每 GB</th><th class="n">首单用码后</th><th>能选的付款周期</th></tr></thead>
+    <tbody>{under.map((o) => <tr><th><a href={o.url}>{o.brand}</a></th><td class="t">{o.plan}</td><td class="n">{yuan(o.price)}</td><td class="n">{o.gb} GB</td><td class="n">{o.perGb} 元</td><td class="n">{o.coupon ? yuan(o.first) : '用不了'}</td><td class="t">{o.cyclesText}</td></tr>)}</tbody>
+  </table></div>
+  <p>{N} 家里月付最低的常规档是{lowestText}，{yuan(cheap.lowest[0].price)}。这 {under.length} 档的月付最多只差 {priceGap} 元，差别在流量上：{cheap.mostGb.map(offerName).join('、')}给 {cost.gbUnder.max} GB，{leastGb.map(offerName).join('、')}给 {cost.gbUnder.min} GB。</p>
+  {limited.length > 0 && <p class="note">{limited.map((o) => `${o.brand}另有一档“${o.plan}”，${yuan(o.price)} / 月，${o.gb} GB`).join('；')}。资料把它标为限时开放，买不买得到要看当时是否开放，所以不放进上表，也不参与“月付最低”的比较。</p>}
+
+  <h2>便宜机场的代价是什么</h2>
+  <p>价格压到 {CHEAP_LINE} 元以内，少掉的东西都能从资料里数出来。下表和上表的行序相同。</p>
+  <div class="tbl"><table>
+    <thead><tr><th>品牌</th><th>套餐</th><th>退款条款</th><th>免费试用</th><th>最近一次测速</th><th class="n">可核对项</th></tr></thead>
+    <tbody>{under.map((o) => <tr><th><a href={o.url}>{o.brand}</a></th><td class="t">{o.plan}</td><td class="t">{o.refundLabel}</td><td class="t">{o.trialLabel}</td><td class="t">{o.speedText}</td><td class="n">{o.check.ok} / {o.check.total}</td></tr>)}</tbody>
+  </table></div>
+  <ul>
+    <li><strong>流量少一截。</strong>这 {under.length} 档给 {cost.gbUnder.min} 到 {cost.gbUnder.max} GB，每 GB {cost.perGbUnder.min} 到 {cost.perGbUnder.max} 元。多付 5 元的 {next.length} 档给 {cost.gbNext.min} 到 {cost.gbNext.max} GB。</li>
+    <li><strong>测速资料偏旧或没有。</strong>{cost.brands.length} 家里，{cost.noSpeed.length} 家暂无测速记录（{nm(cost.noSpeed)}），{cost.staleSpeed.length} 家最近一次测速距统计基准日超过 90 天（{nm(cost.staleSpeed)}），90 天以内的有 {cost.recentSpeed.length} 家{cost.recentSpeed.length > 0 && `（${nm(cost.recentSpeed)}）`}。口径见<a href="/samples/">机场测速记录</a>。</li>
+    <li><strong>退款：{cost.refundAsk.length} 家要先问客服。</strong>资料写明支持退款的有 {cost.refundYes.length} 家{cost.refundYes.length > 0 && `（${nm(cost.refundYes)}）`}{cost.refundNo.length > 0 ? `，${nm(cost.refundNo)}写明不退款` : `，这 ${cost.brands.length} 家都没有写明不退款`}。条款原文在<a href="/reading/refund-and-trial/">机场退款与试用条款对照</a>。</li>
+    {cost.monthOnly.length > 0 && <li><strong>有的档位只能月付。</strong>{cost.monthOnly.map(offerName).join('、')}没有季付和年付。想长期按这个价格用，就是每月续一次。</li>}
+    <li><strong>资料能核对的项目有多有少。</strong>这 {cost.brands.length} 家的可核对项在 {cost.check.min} / 7 到 {cost.check.max} / 7 之间。它数的是资料里能核对几项，不代表好坏，七项各是什么见<a href="/method/#checks">核实方法</a>。</li>
+  </ul>
+
+  <h2>多付 5 元能多买多少</h2>
+  <p class="sub">月付 {CHEAP_LINE} 元以上、{NEXT_LINE} 元以内的 {next.length} 档。按每月流量从多到少排列；流量相同的，月付低的在前，再按品牌名。</p>
+  <div class="tbl"><table>
+    <thead><tr><th>品牌</th><th>套餐</th><th class="n">月付</th><th class="n">每月流量</th><th class="n">首单用码后</th><th>退款条款</th></tr></thead>
+    <tbody>{next.map((o) => <tr><th><a href={o.url}>{o.brand}</a></th><td class="t">{o.plan}</td><td class="n">{yuan(o.price)}</td><td class="n">{o.gb} GB</td><td class="n">{o.coupon ? yuan(o.first) : '用不了'}</td><td class="t">{o.refundLabel}</td></tr>)}</tbody>
+  </table></div>
+  <p>这 {next.length} 档按每 GB 怎么比，见<a href="/reading/same-price-traffic/">性价比机场推荐</a>的“每月 ¥{NEXT_LINE} 以内”一列。</p>
+  <p>{cheap.mode.unique && `${yuan(cheap.mode.price)} 这个价位有 ${cheap.mode.count} 档，是全部 ${value.offerCount} 档常规月付套餐里出现次数最多的价格。`}这 {next.length} 档里流量最多的是{nextMost.map(offerName).join('、')}，{cost.gbNext.max} GB；最少的是{nextLeast.map(offerName).join('、')}，{cost.gbNext.min} GB。</p>
+  <p>同是 {yuan(NEXT_LINE)}，线路标注不一样。有两家的资料按档位写线路，原文照录：</p>
+  <ul>
+    {cheap.tiered.map((t) => <li><a href={t.b.url}>{t.b.name}</a>（入门档{t.entry.plan}，{yuan(t.entry.price)}）：<q>{t.line}</q></li>)}
+  </ul>
+  <p>这些是品牌自述，本站没有逐档测过。名词怎么读见<a href="/reading/line-types/">机场线路类型怎么区分</a>。</p>
+
+  <h2>首单用码后，另有 {cheap.firstOnly.length} 档落到 20 元以内</h2>
+  <p>原价在 {CHEAP_LINE} 到 {NEXT_LINE} 元之间的 {next.length} 档里，有 {cheap.firstOnly.length} 档首单用优惠码后不超过 {CHEAP_LINE} 元：{cheap.firstOnly.map((o) => `${offerName(o)}（${yuan(o.first)}）`).join('、')}。</p>
+  <p>码只管第一单，第二个月起按原价。这 {cheap.firstOnly.length} 档里有 {firstOnlyNew.length} 档的码写明只限新用户。{nextNoCoupon.length > 0 && `${nextNoCoupon.map(offerName).join('、')}的码用不到月付上。`}各家的码、折扣和不适用的套餐，逐家列在<a href="/reading/coupon-fine-print/">机场优惠码的适用范围</a>。</p>
+
+  <h2>下单前核对三件事</h2>
+  <ol>
+    <li><strong>优惠码能不能用在这一档、这个周期。</strong>表里写“用不了”的，是码不覆盖这一档或这个付款周期。</li>
+    <li><strong>退款条款的原文。</strong>归类只有三种：资料写明支持退款、资料写明不退款、需问客服。问客服的那几家，付款前把“什么情况能退、退多少”问成文字。</li>
+    <li><strong>测速资料是哪一种。</strong>品牌方提供的批量测速、客户端延迟截图、站长单节点测速，说明的事情不一样。暂无记录的品牌只能自己先月付一个月来试。</li>
+  </ol>
+
+  <h2>直接去看这 {under.length} 档</h2>
+  <ul class="linklist">
+    {under.map((o) => <li><a href={o.url}>{o.brand}完整套餐表</a><small>{o.plan}，{yuan(o.price)} / 月，{o.gb} GB</small> <Buy b={o.b} sm /></li>)}
+  </ul>
+</Article>

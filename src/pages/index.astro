@@ -1,0 +1,328 @@
+---
+// 首页。顺序：首屏 → 推荐排行 → 可核对项矩阵 → 首年与次年 → 测速覆盖 → 按预算的起点和筛选表 → 便宜 / 性价比两个入口 → 其余入口。
+// 前四块（排行的理由和短处、可核对项、首年对次年、测速覆盖）是本站自己算的或写的，排在「按预算挑」这类各站都有的模块前面。
+// 页面上的家数、档数、金额都从 src/lib/homeview.mjs 取，scripts/tests/home.test.mjs 有对应断言。
+// 推荐顺序、每家的理由和短处来自 src/data/ranking.mjs，是编辑部写的，不是算出来的。
+import Base from '../layouts/Base.astro';
+import Logo from '../components/Logo.astro';
+import Art from '../components/Art.astro';
+import Faq from '../components/Faq.astro';
+import Buy from '../components/Buy.astro';
+import { site } from '../../site.config.mjs';
+import { brands, offers, monthOffers, yuan, checkItems, checkScore, couponApplies, firstOrderPrice, verifyRangeText, verifyBasisText } from '../lib/data.mjs';
+import { page, articles, pageByPath } from '../lib/registry.mjs';
+import { changelog } from '../data/changelog.mjs';
+import { RANK_UPDATED } from '../data/ranking.mjs';
+import {
+  N, ranked, unranked, unrankedRows, rankMeta, fullCheck, checkRange, checkCols, budgetPicks, featuredFacts as ff,
+  renewalFacts as rn, upgradeFacts as up, valueFacts as vf, yearlyFacts as yf, speedFacts as sp, faqFacts as fq, offersByPrice,
+} from '../lib/homeview.mjs';
+
+const p = page('/');
+const F = ff.F;
+const names = (list: any[]) => list.map((b) => b.name ?? b.brand).join('、');
+// H1 取登记表的文字；最后一段包进 .nw，窄屏不会把「机场推荐」拆成两行
+const h1Cut = p.h1.lastIndexOf(' ');
+const h1Head = p.h1.slice(0, h1Cut + 1);
+const h1Tail = p.h1.slice(h1Cut + 1);
+
+// 排行：第 2 到 RANK_OPEN 位直接列出；其后的放进 <details>。默认是展开的（不开脚本、桌面和平板都看得到全部理由），
+// 只有 760px 以下的窄屏由紧跟其后的内联脚本收起，点一下展开。文字都在初始 HTML 里。
+const RANK_OPEN = 8;
+const rankTop = ranked.slice(1, RANK_OPEN);
+const rankMore = ranked.slice(RANK_OPEN);
+
+const method = page('/method/');
+const samples = page('/samples/');
+const cheapPage = page('/reading/monthly-around-20/');
+const valuePage = page('/reading/same-price-traffic/');
+const checkRows = brands.map((b) => ({ b, items: checkItems(b), score: checkScore(b) }));
+// 按预算的卡片：卡里只留一行短说明（手机上两列排，每行只放得下八九个字）。
+// 「同一条件下资料可核对项最多的是哪一档」这句对照放到卡片组下面写全，带上条件、价格、流量和可核对项。
+// 品牌和档名之间加「的」（「隐形人白银纪元」连着写分不出哪里断开）；价格前写明月付还是年付（「一年 ¥100 以内」那张卡的 ¥99 是一年的钱）。
+const pickLine = (unit: string) => (t: any) => `${t.brand}的${t.plan}（${unit}付 ${yuan(t.price)}、每月 ${t.gb} GB，可核对 ${t.check.ok}/${t.check.total}）`;
+const pickHeads = (by: string) => budgetPicks.filter((k) => (k.by === 'gb') === (by === 'gb')).map((k) => `「${k.h}」`).join('');
+const pickByGb = pickHeads('gb');
+const pickByUnit = pickHeads('perGb');
+const pickOthers = budgetPicks.filter((k) => k.checkOther.length > 0);
+// 两张长表的滚动框用 .tbl.tall.low（比默认的再矮一些，手机上不占满一屏）；筛选和并排比较的表单用 .fields.tight（窄屏排两列）。样式都在 global.css
+// 选购札记：只放本站自己算的几篇。链接文字用各篇的 H1，不带小字：/reading/ 索引页用的是标题加 teaser，两页不能逐字相同
+const reading = ['/reading/renewal-vs-first-order/', '/reading/one-more-gb/', '/reading/first-order-vs-yearly/', '/reading/overage-vs-upgrade/', '/reading/plan-forms-differences/', '/reading/plan-change-recheck/'].map((x) => pageByPath[x]);
+const topicCards = [
+  { scene: 'pine', alt: '云海之上的青绿山崖与古松，远处一轮红日', href: '/vpn/', text: 'VPN 推荐' },
+  { scene: 'bamboo', alt: '溪边翠竹，一只蓝背小鸟停在竹枝上', href: '/clash/airports/', text: 'Clash 机场推荐' },
+  { scene: 'pavilion', alt: '湖畔垂柳掩映的红柱亭子，一座白石拱桥连着小岛', href: '/shadowrocket/airports/', text: page('/shadowrocket/airports/').h1 },
+  { scene: 'study', alt: '窗前书案：摊开的书、笔筒与一瓶红梅，窗外是远山', href: '/clients/', text: page('/clients/').h1 },
+];
+// 指向 /shadowrocket/ 的那条用对方现在的 H1 作链接文字，不写死
+const topicMore = [['/vpn/compare/', 'VPN 和机场的区别'], ['/vpn/devices/', '多设备怎么选'], ['/clash/', 'Clash 怎么用'], ['/shadowrocket/', page('/shadowrocket/').h1]];
+
+const fullNames = fullCheck.map((b) => `${b.name}（第 ${b.rank} 位）`).join('、');
+const entryLeast = ff.samePrice.length > 1 && ff.samePrice.every((x) => x.gb >= ff.entry.gb) && ff.samePrice.filter((x) => x.gb === ff.entry.gb).length === 1;
+const otherLimitText = rn.otherLimit.map((x) => `${x.brand}：${x.limit}`).join('、');
+const faq = [
+  { q: '这份机场排行榜是按什么排的，算机场排名吗？', a: `按编辑部的推荐顺序，${RANK_UPDATED} 排定，目前主推${F.name}。前 ${ranked.length} 家各写了排在这里的理由和要留意的地方，只用品牌资料里能核对的事实。它不是测速名次，也没有分数，所以不是按成绩排出来的机场排名；本站与所列品牌都有推广合作，顺序可能受合作关系影响。只想按价格看，用<a href="#filter">筛选表</a>；两种顺序各是怎么来的，见<a href="/method/#order">排序与推荐的规则</a>。` },
+  { q: `为什么主推${F.name}？`, a: `理由有两条，都能在资料里核对：${ff.cycles.join('、')} ${ff.cycles.length} 种付款周期都有明码标价，用过一段时间、想续长周期的人能直接看到金额（${N} 家里价目表列到三年付的有 ${ff.year3Brands.length} 家：${names(ff.year3Brands)}），第一次买仍建议先月付或季付；${ff.coverage.discount}码 ${F.coupon.code} 对 ${ff.tiers.length} 档周期套餐${ff.coverage.k === ff.coverage.n ? '都' : `里的 ${ff.coverage.k} 档`}有效${ff.coverage.excludedCycles.length ? '' : '，各付款周期都能用'}，${ff.entry.name}${ff.first.text}。短处也摆在卡片上：${ff.entry.name}月付 ${yuan(ff.entry.prices.month)} 给 ${ff.entry.gb} GB${entryLeast ? `，在月付同价的 ${ff.samePrice.length} 家里最少` : ''}；七个可核对项只满足 ${ff.check.ok} 项，缺的是「${ff.missing.join('」「')}」。在意这几点的，对照上面的<a href="#checks">核对表</a>逐项看，再看各家的「留意」。` },
+  { q: '想找好用机场推荐，这里有吗？', a: `「好用」要有同条件的实测才能下结论。本站没有做过统一条件的批量测速，给不出一份按好用程度排的名单。能给的是三样可以核对的东西：每家资料七项里能核对几项（最多 ${checkRange.max} 项，是${names(fullCheck)}；最少 ${checkRange.min} 项）；${sp.withSpeed} 家的测速记录，其中 ${sp.recent.length} 家最近一次在 ${sp.days} 天内；以及前 ${ranked.length} 家各一条要留意的短处。先按这三样筛，再月付一个月，在自己常用的时段试。` },
+  { q: '优惠码第二年还能用吗？', a: `按优惠码的使用限制分三类：${rn.newOnly} 家写了只限新用户或首单，${rn.otherLimit.length} 家写了别的限制（${otherLimitText}），${rn.unknown} 家的资料没有写。按第二年用不了码来算，入门档有年付价的 ${rn.withYear} 家里，${rn.gapCount} 家第二年要比首年多付 ${yuan(rn.gap.min)} 到 ${yuan(rn.gap.max)}。逐家的数见<a href="/reading/renewal-vs-first-order/">${page('/reading/renewal-vs-first-order/').h1}</a>。` },
+  { q: '升一档，每多 1 GB 要多少钱？', a: `把同一品牌相邻两档的月付差价除以多出来的流量，${up.groups} 组相邻档位算下来是每 GB ${up.perGb.min} 到 ${up.perGb.max} 元，其中 ${up.cheaperThanBase} 组比低档位自己的每 GB 价格低。多出来的流量用不掉，这笔差价就白付了。逐组的差价见<a href="/reading/one-more-gb/">${page('/reading/one-more-gb/').h1}</a>。` },
+  ...(fq.packExample ? [{ q: '年付小包和周期套餐的线路一样吗？', a: `要看资料有没有单独写。${fq.packTotal} 档年付小包里，资料单独标了线路的有 ${fq.packLine} 档，例如${fq.packExample.b.name}的${fq.packExample.a.name}标的是「${fq.packExample.a.qualifier}」；其余 ${fq.packTotal - fq.packLine} 档没有单独写，和周期套餐是不是同一条线路要问客服。四种套餐形态的条件差别见<a href="/reading/plan-forms-differences/">${page('/reading/plan-forms-differences/').h1}</a>。` }] : []),
+  { q: '为什么有的品牌没有测速数据？', a: `${N} 家里 ${sp.withSpeed} 家有测速资料，${sp.byBrand} 家由品牌方提供，${sp.byOwner} 家由站长提供；其余 ${sp.none.length} 家（${names(sp.none)}）暂时没有。没有就写没有，本站不借用别家的数据，也没有自己做统一条件的批量测速。已有的记录按测试口径分列在<a href="/samples/">${samples.nav}</a>页。` },
+  { q: '这些机场能用 Clash 和小火箭吗？', a: `${fq.namesBoth === N ? `${N} 家的资料都` : `${N} 家里 ${fq.namesBoth} 家的资料`}把 Clash 和 Shadowrocket 列在第三方客户端里；${fq.subNeedSupport === N ? `${N} 家的资料也都` : `其中 ${fq.subNeedSupport} 家的资料`}写了订阅要先联系客服。逐家的协议和订阅拿法见<a href="/clash/airports/">Clash 机场推荐</a>。` },
+];
+const itemList = { name: `${N} 家机场品牌资料`, items: brands.map((b) => ({ name: b.name, path: b.url })) };
+const rowsJson = offers.map((o) => [o.slug, o.brand, o.plan, o.cycle, o.price, o.gb, o.perMonth, o.perGb, o.limited ? 1 : 0]);
+---
+<Base path="/" faq={faq} itemList={itemList} preloadHero>
+  <section class="hero">
+    <picture>
+      <source type="image/avif" media="(max-width: 760px)" srcset="/images/art/hero-m-780.avif" />
+      <source type="image/webp" media="(max-width: 760px)" srcset="/images/art/hero-m-780.webp" />
+      <source type="image/avif" srcset="/images/art/hero-1100.avif 1100w, /images/art/hero-1600.avif 1600w" sizes="100vw" />
+      <source type="image/webp" srcset="/images/art/hero-1100.webp 1100w, /images/art/hero-1600.webp 1600w" sizes="100vw" />
+      <img class="hero-img" src="/images/art/hero-1600.webp" alt="青绿山水长卷：丹顶鹤掠过江面，远处山间有亭，江上一叶帆船" width="1600" height="534" fetchpriority="high" decoding="async" />
+    </picture>
+    <div class="wrap">
+      <p class="kicker">岁末选刊</p>
+      <h1>{h1Head}<span class="nw">{h1Tail}</span></h1>
+      <p class="lead" id="intro">这份机场推荐把 {N} 家按编辑部的顺序排开，前 {ranked.length} 家各写一条理由、一条短处，旁边标着资料能核对几项、首单用码价和有没有测速记录。</p>
+      <div class="btns"><a class="btn primary" href="#rank">看推荐顺序</a><a class="btn" href="#pick">按预算挑机场</a></div>
+      <p class="meta">本页更新 <time datetime={p.updated}>{p.updated}</time>　·　{verifyRangeText}</p>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <section class="sec" id="rank">
+      <h2>2026–2027 机场推荐排行榜</h2>
+      <p class="sub">按本站推荐顺序排列，这是编辑部的排法，不是测速名次，可能受合作关系影响。<time datetime={RANK_UPDATED}>{RANK_UPDATED}</time> 排定，前 {ranked.length} 家各写一条理由和一条短处。本站与所列品牌都有推广合作，你通过官网按钮购买时本站可能获得佣金，说明见<a href="/about/#disclosure">利益披露</a>。</p>
+
+      <div class="card feature">
+        <div class="brandrow"><span class="no" aria-hidden="true">1</span><Logo b={F} /><div><p class="small"><span class="tag zhu">主推</span>{F.rankInfo.tag}</p><h3><span class="sr-only">第 {F.rank} 位，主推：</span><a href={F.url}>{F.name}</a></h3></div></div>
+        <p class="small meta-line">{rankMeta(F).map((m, i) => <>{i > 0 && ' '}<span>{m.text}</span></>)}</p>
+        <p>{F.rankInfo.why}</p>
+        <dl class="facts">
+          <div><dt>优惠码</dt><dd>{F.coupon.code}，{F.coupon.discountText}</dd></div>
+          <div><dt>节点与线路</dt><dd>{F.network.nodeCount}{F.network.nodeCountPlus ? '+' : ''} 个节点，{F.lineSummary || '线路类型资料未写'}<small>（品牌自述）</small></dd></div>
+          <div><dt>退款与试用</dt><dd>{F.support.refund}；{F.support.trial}</dd></div>
+        </dl>
+        <div class="tbl"><table>
+          <caption>{F.name} {ff.tiers.length} 档周期套餐（流量是每月多少 GB，用码指首单月付）</caption>
+          <thead><tr><th>套餐</th><th class="n">流量</th><th class="n">月付</th><th class="n">用码</th><th class="n">年付</th></tr></thead>
+          <tbody>{ff.tiers.map((t: any) => <tr><th>{t.name}</th><td class="n">{t.gb}</td><td class="n">{yuan(t.prices.month)}</td><td class="n">{couponApplies(F, t.name, 'month') ? yuan(firstOrderPrice(F, t.name, 'month')) : '—'}</td><td class="n">{t.prices.year ? yuan(t.prices.year) : '—'}</td></tr>)}</tbody>
+        </table></div>
+        <p class="small"><span class="tag warn">留意</span>{F.rankInfo.watch}</p>
+        <div class="btns"><a class="btn primary" href={F.url}>看{F.name}完整资料</a><Buy b={F} /></div>
+      </div>
+
+      <ol class="ranklist" role="list" start="2">
+        {rankTop.map((b) => (
+          <li>
+            <span class="no" aria-hidden="true">{b.rank}</span>
+            <div>
+              <h3><span class="sr-only">第 {b.rank} 位：</span><a href={b.url}>{b.name}</a>{' '}<span class="tag">{b.rankInfo.tag}</span></h3>
+              <p class="small meta-line">{rankMeta(b).map((m, i) => <>{i > 0 && ' '}<span>{m.text}</span></>)}</p>
+              <p>{b.rankInfo.why}</p>
+              <p class="small"><span class="tag warn">留意</span>{b.rankInfo.watch}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+      {rankMore.length > 0 && (
+        <details id="rank-more" open>
+          <summary class="fold-sum">第 {rankMore[0].rank} 到 {rankMore[rankMore.length - 1].rank} 位的理由和短处：{names(rankMore)}</summary>
+          <ol class="ranklist" role="list" start={rankMore[0].rank}>
+            {rankMore.map((b) => (
+              <li>
+                <span class="no" aria-hidden="true">{b.rank}</span>
+                <div>
+                  <h3><span class="sr-only">第 {b.rank} 位：</span><a href={b.url}>{b.name}</a>{' '}<span class="tag">{b.rankInfo.tag}</span></h3>
+                  <p class="small meta-line">{rankMeta(b).map((m, i) => <>{i > 0 && ' '}<span>{m.text}</span></>)}</p>
+                  <p>{b.rankInfo.why}</p>
+                  <p class="small"><span class="tag warn">留意</span>{b.rankInfo.watch}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </details>
+      )}
+      <script is:inline>if (window.matchMedia && matchMedia('(max-width: 760px)').matches) { var rm = document.getElementById('rank-more'); if (rm) rm.removeAttribute('open'); }</script>
+      <p>{unrankedRows.length > 0 && <>第 {ranked.length + 1} 到 {N} 位是{unrankedRows.map((r, i) => <>{i > 0 && '、'}<a href={r.url}>{r.name}</a>（{r.check.ok}/{r.check.total}）</>)}，没有逐家写理由，彼此按最低月付从低到高排。括号里是资料能核对几项，缺哪几项看下面的<a href="#checks">核对表</a>。</>}顺序是怎么定的，见<a href="/method/#order">排序与推荐的规则</a>；按全年费用看这 {N} 家，去<a href="/2027/">{page('/2027/').h1}</a>。</p>
+    </section>
+
+    <section class="sec" id="checks">
+      <h2>每家资料有几项能核对</h2>
+      <p class="sub">一共 {checkRange.total} 项，看的是资料有没有写清楚，不是服务好坏，也不是分数。推荐顺序不按这张表排：{fullCheck.length > 0 && `${checkRange.max} 项全满足的是${fullNames}，`}主推的{F.name}是 {ff.check.ok}/{ff.check.total}。行的先后同上面的<a href="#rank">推荐顺序</a>。</p>
+      {/* 「合计」紧跟品牌，手机上不用横滑就能看到；七列的表头用简称（homeview 的 CHECK_SHORT），完整说法在 th 的 title 和表下的小字里 */}
+      <div class="tbl tall low dense"><table>
+        <caption>{N} 家品牌资料的 {checkRange.total} 个可核对项（表内可上下滑动，手机上还能左右滑；列名是简称，全称在表下）</caption>
+        <thead><tr><th>品牌</th><th class="n">合计</th>{checkCols.map((c) => <th title={c.label}>{c.short}</th>)}</tr></thead>
+        <tbody>
+          {checkRows.map(({ b, items, score }) => <tr><th><a href={`${b.url}#checks`}>{b.name}</a></th><td class="n">{score.ok}/{score.total}</td>{items.map((i: any) => <td class="c">{i.ok ? '✓' : '—'}</td>)}</tr>)}
+        </tbody>
+      </table></div>
+      <p class="small">列名的全称：{checkCols.map((c, i) => <>{i > 0 && '；'}{c.short}＝{c.label}</>)}。每一项怎么判定、数据从哪里来，见<a href="/method/#checks">{method.h1}</a>。</p>
+    </section>
+
+    <section class="sec" id="yearly">
+      <h2>首年用码价、次年原价与年付</h2>
+      <p>入门档有年付价的 {rn.withYear} 家里，首年用优惠码、第二年按原价续，{rn.gapCount} 家第二年要多付 {yuan(rn.gap.min)} 到 {yuan(rn.gap.max)}，最多的是{names(rn.maxGap)}{rn.zeroGap.length > 0 && `；${names(rn.zeroGap)}的码用不到年付上，两年同价`}{rn.noYear.length > 0 && `；${names(rn.noYear)}的入门档没有年付价`}。逐家的首年、次年和两年合计在 <a href="/2027/">2027 机场推荐</a>。</p>
+      <p>{yf.rows} 档有年付价的常规档里，年付相当于 {yf.ratio.min} 到 {yf.ratio.max} 个月的月付，其中 {yf.over10} 档超过 10 个月，要用满 11 个月以上才比月付省。第一次买先月付，再用<a href="/calculator/">费用计算器</a>填自己打算用几个月；中途不用了会怎样，见<a href="/reading/annual-stop-early/">提前停用要多花多少</a>。</p>
+    </section>
+
+    <section class="sec" id="evidence">
+      <h2>测速记录覆盖情况</h2>
+      <p>{N} 家里 {sp.withSpeed} 家有测速资料，{sp.byBrand} 家由品牌方提供，{sp.byOwner} 家由站长提供，本站没有做过统一条件的批量测速。分三种口径：品牌方批量测速 {sp.miaoko} 家，客户端节点延迟截图 {sp.latency} 家，站长单节点测速 {sp.ipcheck} 家{sp.multiText && `（${sp.multiText}，每种口径里都算一家）`}；口径不同的数字不能放在一起比，所以这里没有测速名次。</p>
+      <ul>
+        <li>最近一次在 {sp.days} 天内（算到 {sp.asOf}）的 {sp.recent.length} 家：{names(sp.recent)}。</li>
+        <li>暂无测速资料的 {sp.none.length} 家：{names(sp.none)}。</li>
+      </ul>
+      <p class="small">逐条记录在<a href="/samples/">{samples.h1}</a>，读图方法见<a href="/reading/read-speed-chart/">{page('/reading/read-speed-chart/').h1}</a>。</p>
+    </section>
+
+    <section class="sec" id="pick">
+      <h2>按预算和用量挑机场</h2>
+      <p class="sub">下面 {budgetPicks.length} 张卡各按一个条件算出一档：{pickByGb && `${pickByGb}取条件内每月流量最多的一档`}{pickByGb && pickByUnit && '，'}{pickByUnit && `${pickByUnit}取每 GB 最低的一档`}。并列的一起列，和推荐顺序无关。</p>
+      <div class="grid g4 m2">
+        {budgetPicks.map((k) => {
+          const o = k.lead[0];
+          return (
+            <div class="card">
+              <p class="small">{k.h}</p>
+              <h3><a href={o.url}>{o.brand} · {o.plan}</a></h3>
+              <p class="big">{yuan(o.price)}<small> / {k.unit}　每月 {o.gb} GB</small></p>
+              <p class="small">{k.pool} 档里{k.by === 'gb' ? '流量最多' : `每 GB 最低（${o.perGb} 元）`}，可核对 {o.check.ok}/{o.check.total}。{k.lead.length > 1 && `并列：${k.lead.slice(1).map(pickLine(k.unit)).join('、')}。`}</p>
+            </div>
+          );
+        })}
+      </div>
+      {pickOthers.length > 0 && <p class="small">卡片上的一档只看流量或单价，不看资料能核对几项。同一条件下，资料可核对项最多的是另一档：{pickOthers.map((k, i) => <>{i > 0 && '；'}{k.h}是{k.checkOther.map(pickLine(k.unit)).join('、')}</>)}。</p>}
+
+      <div class="tool" id="filter">
+        <div class="fields tight">
+          <div><label for="f-cycle">付款周期</label><select id="f-cycle"><option value="month">月付</option><option value="quarter">季付</option><option value="half">半年付</option><option value="year">年付</option></select></div>
+          <div><label for="f-budget">一次最多付（元）</label><input id="f-budget" type="number" min="0" step="1" inputmode="decimal" placeholder="不限" /></div>
+          <div><label for="f-gb">每月至少（GB）</label><input id="f-gb" type="number" min="0" step="10" inputmode="numeric" placeholder="不限" /></div>
+          <div><label for="f-sort">排序</label><select id="f-sort"><option value="price">价格从低到高</option><option value="pergb">每 GB 从低到高</option><option value="gb">流量从多到少</option></select></div>
+          <div><button class="btn" type="button" id="f-reset">重置</button></div>
+        </div>
+        <p class="result" id="f-count" aria-live="polite">共 {monthOffers.length} 档月付套餐。</p>
+      </div>
+      {/* 列序：要比的三个数（每月流量、一次实付、每 GB）紧跟品牌；月付时「折合每月」和「一次实付」相同，和套餐名一起放后面。
+          下面脚本里 render() 的模板字符串、空结果行的 colspan 要和这里的六列保持一致 */}
+      <div class="tbl tall low">
+        <table id="offer-table">
+          <caption>周期套餐价格与流量（表内可上下滑动，手机上还能左右滑；同价的流量多的在前，再按品牌名）</caption>
+          <thead><tr><th>品牌</th><th class="n">每月流量</th><th class="n">一次实付</th><th class="n">每 GB</th><th class="n">折合每月</th><th>套餐</th></tr></thead>
+          <tbody>
+            {offersByPrice.map((o) => (
+              <tr><th><a href={o.url}>{o.brand}</a></th><td class="n">{o.gb} GB</td><td class="n">{yuan(o.price)}</td><td class="n">{o.perGb} 元</td><td class="n">{yuan(o.perMonth)}</td><td class="t">{o.plan}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p class="small">都按原价，不含优惠码；限时开放的档位不计入。年付小包、不限时流量包和定制线路在各品牌页的完整套餐表里，汇总见<a href="/plans/">{page('/plans/').h1}</a>。</p>
+      <script type="application/json" id="offer-data" set:html={JSON.stringify(rowsJson)} />
+    </section>
+
+    <section class="sec" id="value">
+      <h2>便宜机场与性价比机场怎么找</h2>
+      <p>便宜看一次付多少钱：月付不超过 {yuan(vf.cheapLine)} 的常规档有 {vf.cheapCount} 档，每月给 {vf.cheapGb.min} 到 {vf.cheapGb.max} GB。性价比看每 GB 多少钱：{vf.offerCount} 档月付套餐每 GB 从 {vf.perGb.min} 元到 {vf.perGb.max} 元，最低的 {vf.topCount} 档月付都在 {yuan(vf.topMinPrice)} 以上{vf.topUnderCheap === 0 ? `，没有一档落在 ${yuan(vf.cheapLine)} 以内` : `，其中 ${vf.topUnderCheap} 档在 ${yuan(vf.cheapLine)} 以内`}。同样月付 {yuan(vf.budget)} 以内，{vf.budgetBrands} 家各自流量最多的一档给 {vf.budgetGb.min} 到 {vf.budgetGb.max} GB。都按原价算。</p>
+      <ul class="chips c2">
+        <li><a href={cheapPage.path}>便宜机场推荐{cheapPage.teaser && <small>{cheapPage.teaser}</small>}</a></li>
+        <li><a href={valuePage.path}>性价比机场推荐{valuePage.teaser && <small>{valuePage.teaser}</small>}</a></li>
+      </ul>
+    </section>
+
+    <section class="sec" id="brands">
+      <h2>{N} 家机场资料入口</h2>
+      <p class="sub">先后同上面的<a href="#rank">推荐顺序</a>；想按名称检索，去<a href="/plans/">{page('/plans/').h1}</a>。</p>
+      <ul class="chips">
+        {brands.map((b) => <li><a href={b.url}>{b.name}<small>月付 {yuan(b.minMonth.price)} 起</small></a></li>)}
+      </ul>
+    </section>
+
+    <section class="sec" id="compare">
+      <h2>任选两家并排比较</h2>
+      <form class="tool" id="cmp-form" action="/compare/">
+        <div class="fields tight">
+          <div><label for="c-a">品牌一</label><select id="c-a">{brands.map((b, i) => <option value={b.slug} selected={i === 0}>{b.name}</option>)}</select></div>
+          <div><label for="c-b">品牌二</label><select id="c-b">{brands.map((b, i) => <option value={b.slug} selected={i === 1}>{b.name}</option>)}</select></div>
+          <div><button class="btn primary" type="submit">并排比较</button></div>
+        </div>
+      </form>
+      <p class="small">并排看各档价格、流量、线路、优惠码范围、退款和测速。<a href="/compare/">{page('/compare/').h1}</a>页另有 {N} 家的购买条款对照。</p>
+    </section>
+
+    <section class="sec" id="topics">
+      <h2>VPN、Clash 与小火箭专题</h2>
+      <div class="grid g4 m2">
+        {topicCards.map((c) => (
+          <div class="card art"><Art scene={c.scene} alt={c.alt} small /><div class="body"><h3><a href={c.href}>{c.text}</a></h3><p class="small">{pageByPath[c.href].teaser}</p></div></div>
+        ))}
+      </div>
+      <p class="small">另有：{topicMore.map(([href, text], i) => <>{i > 0 && '　·　'}<a href={href}>{text}</a></>)}</p>
+    </section>
+
+    <section class="sec" id="reading">
+      <h2>选购札记</h2>
+      <ul class="linklist">
+        {reading.map((a) => <li><a href={a.path}>{a.h1}</a></li>)}
+      </ul>
+      <p><a href="/reading/">全部 {articles.length} 篇文章与专题索引</a>　·　<a href="/2026/">{page('/2026/').h1}</a></p>
+    </section>
+
+    <section class="sec prose" id="changes">
+      <h2>最近的更新记录</h2>
+      <ul>
+        {/* 显示最近 5 条：只显示 3 条时，新增一条就会把上一轮的更正说明挤出页面，而更新记录只在首页显示 */}
+        {changelog.slice(0, 5).map((c) => <li><time datetime={c.date}>{c.date}</time>　{c.text}</li>)}
+      </ul>
+      <p class="small">只有资料或页面内容发生实际变化时才会新增记录和修改页面日期。</p>
+    </section>
+
+    <div class="prose">
+      <Faq items={faq} />
+
+      <section class="sec" id="editor">
+        <h2>作者与编辑说明</h2>
+        <p>本页由{site.name}{site.editor}整理。价格表、筛选表和各项计数由同一份数据算出；推荐顺序、每家的理由和短处是编辑部写的，不是算出来的。算法见<a href="/method/">{method.h1}</a>，发现错误看<a href="/about/#correction">纠错说明</a>。</p>
+      </section>
+
+      <section class="sec" id="source">
+        <h2>数据来源与利益披露</h2>
+        <p>价格、流量规则和客服条款来自{verifyBasisText}；{verifyRangeText}。测速资料来自品牌方和站长，逐条注明来源。本站只收录有推广合作的品牌，没有收录的不代表不好；这 {N} 家都带推广链接，读者购买后本站可能获得佣金，佣金不改变页面上的价格和各表的算法。完整说明见<a href="/about/#disclosure">利益披露</a>。</p>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const LABEL: Record<string, string> = { month: '月付', quarter: '季付', half: '半年付', year: '年付' };
+    const MONTHS: Record<string, number> = { month: 1, quarter: 3, half: 6, year: 12 };
+    const data: any[] = JSON.parse(document.getElementById('offer-data')!.textContent || '[]');
+    const $ = (id: string) => document.getElementById(id) as HTMLInputElement;
+    const tbody = document.querySelector('#offer-table tbody')!;
+    const yuan = (n: number) => '¥' + Math.round(n * 100) / 100;
+    // 主指标相同的行：价格低的在前，再流量多的在前，再按品牌名；不拿推荐顺序决胜
+    const tie = (a: any[], b: any[]) => a[4] - b[4] || b[5] - a[5] || String(a[1]).localeCompare(String(b[1]), 'zh');
+    function render() {
+      const cycle = $('f-cycle').value;
+      const budget = parseFloat($('f-budget').value);
+      const gb = parseFloat($('f-gb').value);
+      const sort = $('f-sort').value;
+      let rows = data.filter((r) => r[3] === cycle && !r[8]);
+      if (!Number.isNaN(budget)) rows = rows.filter((r) => r[4] <= budget);
+      if (!Number.isNaN(gb)) rows = rows.filter((r) => r[5] >= gb);
+      rows.sort((a, b) => (sort === 'gb' ? b[5] - a[5] : sort === 'pergb' ? a[4] * b[5] - b[4] * a[5] : 0) || tie(a, b));
+      tbody.innerHTML = rows.length
+        ? rows.map((r) => `<tr><th><a href="/plans/${r[0]}/">${r[1]}</a></th><td class="n">${r[5]} GB</td><td class="n">${yuan(r[4])}</td><td class="n">${r[7]} 元</td><td class="n">${yuan(r[6])}</td><td class="t">${r[2]}</td></tr>`).join('')
+        : '<tr><td colspan="6">没有符合条件的套餐，放宽预算或流量试试。</td></tr>';
+      $('f-count').textContent = `符合条件的${LABEL[cycle]}套餐共 ${rows.length} 档` + (cycle === 'month' ? '。' : `，一次付 ${MONTHS[cycle]} 个月。`);
+    }
+    ['f-cycle', 'f-budget', 'f-gb', 'f-sort'].forEach((id) => $(id).addEventListener('input', render));
+    $('f-reset').addEventListener('click', () => { $('f-cycle').value = 'month'; $('f-budget').value = ''; $('f-gb').value = ''; $('f-sort').value = 'price'; render(); });
+    document.getElementById('cmp-form')!.addEventListener('submit', (e) => {
+      e.preventDefault();
+      location.href = `/compare/#a=${$('c-a').value}&b=${$('c-b').value}`;
+    });
+  </script>
+</Base>

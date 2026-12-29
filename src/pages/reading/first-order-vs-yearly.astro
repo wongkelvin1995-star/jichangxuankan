@@ -1,0 +1,63 @@
+---
+// 这一页独有的算法：首月用码摊到全年是百分之几；先月付试一个月（用码）再转年付（原价），比直接首单年付多付多少。
+// 首年、次年各付多少的差额表在 /reading/renewal-vs-first-order/，只限新用户的名单在 /reading/coupon-fine-print/，这里都不重复。
+import Article from '../../layouts/Article.astro';
+import { yuan, round2 } from '../../lib/data.mjs';
+import { N, firstOrder } from '../../lib/articleview.mjs';
+
+const { rows, monthOk, yearOnly, monthOnly, noYear, pctByDiscount } = firstOrder;
+const nm = (list: any[]) => list.map((x) => x.name ?? x.brand).join('、');
+const ex = rows.find((r: any) => r.slug === 'kuajie')!;
+const times = rows.filter((r: any) => r.times != null).map((r: any) => r.times);
+const tryMin = rows.filter((r: any) => r.tryCost === firstOrder.tryCost.min);
+const tryMax = rows.filter((r: any) => r.tryCost === firstOrder.tryCost.max);
+const pctText = pctByDiscount.map((d: any) => `${d.text}是 ${d.pct}%`).join('，');
+const faq = [
+  { q: '机场新用户优惠只能用一次吗？', a: `${N} 家里有 ${firstOrder.newOnly.length} 家的码写明只限新用户或首单${firstOrder.otherLimit.length ? `，${firstOrder.otherLimit.map((r: any) => `${r.brand}写的是“${r.limit}”`).join('，')}` : ''}，其余 ${firstOrder.noLimit.length} 家资料没有写限制。没写不等于可以重复用，本文统一按只能用一次计算。逐家的限制原文见<a href="/reading/coupon-fine-print/">机场优惠码的适用范围</a>。` },
+  { q: '为了多省一点，第一单直接买年付对吗？', a: `只看折扣金额是对的：入门档年付用码省下的钱，是月付用码的 ${Math.min(...times)} 到 ${Math.max(...times)} 倍。但年付要用满足够的月数才省，见<a href="/reading/annual-stop-early/">提前停用，年付还划算吗</a>。没用过的品牌，先月付一个月，代价就是上表最后一列。` },
+  { q: '第二年续费还有折扣吗？', a: '写明只限新用户或首单的品牌，续费按原价。各家第一年和第二年差多少，见<a href="/reading/renewal-vs-first-order/">续费与首购的价格差</a>。' },
+];
+---
+<Article path="/reading/first-order-vs-yearly/" art="study" artAlt="窗前书案上的书册、笔筒与红梅" faq={faq}
+  lede={`机场首月优惠写的是“8 折”，听起来省两成，但折扣只作用于第一笔付款。第一笔付的是一个月，省的是一个月的两成，摊到全年是 ${pctByDiscount.find((d: any) => d.discount === 0.8)?.pct}%。${N} 家入门档按各自的折扣算，首月用码摊到全年在 ${firstOrder.pct.min}% 到 ${firstOrder.pct.max}% 之间。`}
+  related={['/reading/coupon-fine-print/', '/reading/renewal-vs-first-order/', '/reading/annual-stop-early/', '/calculator/']}>
+
+  <h2>机场优惠码能省多少：同一个码，两种走法</h2>
+  <p>拿{ex.brand}{ex.plan}算一遍（每月 {ex.gb} GB，月付 {yuan(ex.month)}，年付 {yuan(ex.year)}，优惠码 {ex.discountText}）：</p>
+  <ul>
+    <li><strong>逐月付款</strong>：首月 {yuan(ex.mFirst)}，之后 11 个月每月 {yuan(ex.month)}，全年 {yuan(ex.monthly)}。比不用码少付 {yuan(ex.monthSaved)}，占全年的 {ex.monthlySavedPct}%。</li>
+    <li><strong>首单年付</strong>：{yuan(ex.year)} 打折后 {yuan(ex.yearly)}，比不用码少付 {yuan(ex.yearlySaved)}。</li>
+    <li><strong>先月付一个月，再转年付</strong>：首月 {yuan(ex.mFirst)}，码用掉了，年付按原价 {yuan(ex.year)}，13 个月共 {yuan(ex.tryThenYear)}。比直接首单年付多付 {yuan(ex.tryCost)}，多出来的是一个月的使用期和一次反悔的机会。</li>
+  </ul>
+  <p>首月用码摊到全年的比例只和折扣有关：{pctText}。算法是折掉的那部分除以 12。</p>
+
+  <h2>{N} 家入门档：先试一个月要多付多少</h2>
+  <p class="sub">每家取最低月付的那一档，按最低月付从低到高排列，同价按品牌名。优惠码按只能用一次计算；码用不到这一档或这个周期时按原价。</p>
+  <div class="tbl"><table>
+    <thead><tr><th>品牌</th><th>入门档</th><th class="n">首月用码省</th><th class="n">逐月付 12 个月</th><th class="n">先月付一个月再年付（13 个月）</th><th class="n">比直接首单年付多付</th></tr></thead>
+    <tbody>
+      {rows.map((r: any) => (
+        <tr>
+          <th><a href={r.url}>{r.brand}</a></th><td class="t">{r.plan}</td>
+          <td class="n">{r.monthCoupon ? `${yuan(r.monthSaved)}（${r.monthlySavedPct}%）` : '月付用不了'}</td>
+          <td class="n">{yuan(r.monthly)}</td>
+          <td class="n">{r.tryThenYear != null ? yuan(r.tryThenYear) : '没有年付'}</td>
+          <td class="n">{r.tryCost != null ? yuan(r.tryCost) : '—'}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table></div>
+
+  <h2>表里能看出的三件事</h2>
+  <p><strong>月付用码，省的是一个月里的一部分。</strong>{monthOk.length} 家的入门档可以在月付时用码，省下 {yuan(Math.min(...monthOk.map((r: any) => r.monthSaved)))} 到 {yuan(Math.max(...monthOk.map((r: any) => r.monthSaved)))}，占全年的 {firstOrder.pct.min}% 到 {firstOrder.pct.max}%。把它当成第一个月的试用补贴来看。</p>
+  <p><strong>先试一个月的代价在 {yuan(firstOrder.tryCost.min)} 到 {yuan(firstOrder.tryCost.max)} 之间。</strong>最低的是{nm(tryMin)}，最高的是{nm(tryMax)}。这笔钱由两部分组成：首月用码后的月付，加上年付没用上码少省的那一截。{monthOnly.length > 0 && `${nm(monthOnly)}的码本来就用不到年付上，先月付一个月只是多付这一个月的钱。`}</p>
+  <p><strong>有的码用不到你想买的周期上。</strong>{yearOnly.length > 0 && `${nm(yearOnly)}的码不能用于月付。`}{monthOnly.length > 0 && `${nm(monthOnly)}的码不能用于年付。`}{noYear.length > 0 && `${nm(noYear)}的入门档没有年付价。`}想买哪个周期，先确认码在那个周期有效。</p>
+
+  <h2>码用在哪一笔上</h2>
+  <ol>
+    <li>没用过的品牌：第一单月付用码，目的是低成本试用。代价是上表最后一列。</li>
+    <li>试用满意、准备长期用：码已经用掉的，直接按原价比较各周期；当初没用码的，把它留给第一笔长周期付款。</li>
+    <li>写明只限新用户或首单的品牌，码用在月付上就没有第二次。确定会长期用的话，第一单就要想好周期。</li>
+    <li>结算页填码后看金额有没有变，没变说明这一档或这个周期不适用。</li>
+  </ol>
+</Article>

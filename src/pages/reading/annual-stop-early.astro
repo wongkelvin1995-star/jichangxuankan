@@ -1,0 +1,71 @@
+---
+// 这一页独有的表：全部有年付价的常规档，年付相当于几个月月付、用到第几个月才省、用到第 6 个月停用多花多少。
+// 中途停用的算例也只在这一页；别的文章提到时链过来。
+import Article from '../../layouts/Article.astro';
+import { yuan, round2, bySlug, brands } from '../../lib/data.mjs';
+import { costByCycle } from '../../lib/calc.mjs';
+import { N, stopEarly, STOP_AT, refund } from '../../lib/articleview.mjs';
+
+const { rows, low, high } = stopEarly;
+const nm = (list: any[]) => list.map((x) => x.name ?? x.brand).join('、');
+const planName = (r: any) => `${r.brand}${r.plan}`;
+const distText = stopEarly.dist.map((d: any) => `要用到第 ${d.months} 个月的有 ${d.count} 档`).join('，');
+// 算例：飞猫云星耀版
+const ex = bySlug.flycat.plans.cycle[0];
+const exRatio = round2(ex.prices.year / ex.prices.month);
+const exFrom = Math.floor(ex.prices.year / ex.prices.month) + 1;
+const stops = [3, 6, 9, 10, 12].map((m) => ({ m, yearPer: round2(ex.prices.year / m), monthTotal: round2(ex.prices.month * m), diff: round2(ex.prices.year - ex.prices.month * m) }));
+// 半年付反而更省的两个实例：条件不成立时不输出
+const sogo = bySlug.sogo.plans.cycle[0];
+const sogoOk = sogo.prices.half && sogo.prices.year && sogo.prices.half * 2 < sogo.prices.year;
+const gs = bySlug.guangsu.plans.cycle[0];
+const gs5 = costByCycle(gs.prices, 5)[0];
+const noYear = brands.filter((b) => b.plans.cycle.some((p: any) => !p.limited && !p.prices.year));
+const stopMin = rows.filter((r: any) => r.stopCost === stopEarly.stopCost.min);
+const stopMax = rows.filter((r: any) => r.stopCost === stopEarly.stopCost.max);
+const faq = [
+  { q: '年付以后中途不用了，能退剩下的钱吗？', a: `取决于品牌。${N} 家里资料写明不退款的有 ${refund.groups.no.length} 家（${nm(refund.groups.no)}），写明支持退款的有 ${refund.groups.yes.length} 家（${nm(refund.groups.yes)}），其余 ${refund.groups.ask.length} 家要问客服。付款前把退款条件问成文字并保留，各家原文见<a href="/reading/refund-and-trial/">机场退款与试用条款对照</a>。` },
+  { q: '年付小包也能这样算吗？', a: `不能。年付小包没有对应的月付价，没有“相当于几个月月付”这个数。它一次付清一年，中途不用，剩下的月份就白付了。金额在 ${yuan(stopEarly.packPrice.min)} 到 ${yuan(stopEarly.packPrice.max)} 之间，和同品牌月付档怎么换算见<a href="/reading/annual-under-100/">年付机场推荐</a>。` },
+  { q: '两年付、三年付值得吗？', a: `要用满两年、三年，折扣才算拿到手，中途停用的损失也按同样的办法算。资料里提到两年付或三年付的有 ${stopEarly.longCycle.length} 家：价目表列出金额的 ${stopEarly.longCyclePriced.length} 家（${nm(stopEarly.longCyclePriced)}），另外 ${stopEarly.longCycle.length - stopEarly.longCyclePriced.length} 家只是提到，没有列金额。${N} 家里最早成立的是 ${stopEarly.earliest} 年，有 ${stopEarly.founded2026.length} 家成立于 2026 年。本站的建议是先用满一年，再考虑更长的周期。` },
+];
+---
+<Article path="/reading/annual-stop-early/" art="pavilion" artAlt="湖畔红柱亭与白石拱桥" faq={faq}
+  lede={`机场年付划算吗，要看用不用得满。年付的单价低，是按用满 12 个月算的。把年付价除以月付价，得到“这笔钱够付几个月的月付”。${N} 家机场有年付价的 ${rows.length} 档套餐里，这个数最低 ${stopEarly.ratio.min}，最高 ${stopEarly.ratio.max}。用到第 ${STOP_AT} 个月就停，年付比逐月付多花 ${yuan(stopEarly.stopCost.min)} 到 ${yuan(stopEarly.stopCost.max)}。`}
+  related={['/calculator/', '/reading/first-order-vs-yearly/', '/reading/refund-and-trial/', '/2027/']}>
+
+  <h2>年付相当于几个月月付，怎么算</h2>
+  <p>年付价除以月付价。举例：{bySlug.flycat.name}{ex.name}月付 {yuan(ex.prices.month)}，年付 {yuan(ex.prices.year)}。{ex.prices.year} ÷ {ex.prices.month} = {exRatio}，年付的钱相当于 {exRatio} 个月的月付。用到第 {exFrom} 个月，年付才开始比逐月付款省。</p>
+  <div class="tbl"><table>
+    <caption>{bySlug.flycat.name}{ex.name}：年付后在不同月份停用</caption>
+    <thead><tr><th>实际用了</th><th class="n">年付实际每月</th><th class="n">同期月付总额</th><th class="n">年付多花（负数为省）</th></tr></thead>
+    <tbody>{stops.map((s) => <tr><th>{s.m} 个月</th><td class="n">{yuan(s.yearPer)}</td><td class="n">{yuan(s.monthTotal)}</td><td class="n">{s.diff > 0 ? '+' : ''}{yuan(s.diff).replace('¥-', '-¥')}</td></tr>)}</tbody>
+  </table></div>
+  <p>用 {STOP_AT} 个月就停，年付比月付多花 {yuan(stops[1].diff)}。年付省下的钱都在第 {exFrom} 到第 12 个月。</p>
+
+  <h2>{rows.length} 档套餐逐档：用到第几个月才省</h2>
+  <p class="sub">按“年付相当于几个月月付”从低到高排列；数值相同的，年付价低的在前，再按品牌名。最后一列是年付后用到第 {STOP_AT} 个月停用，比逐月付多花的钱。</p>
+  <div class="tbl tall"><table>
+    <thead><tr><th>品牌</th><th>套餐</th><th class="n">月付</th><th class="n">年付</th><th class="n">相当于月付</th><th class="n">用到第几个月才省</th><th class="n">第 {STOP_AT} 个月停用多花</th></tr></thead>
+    <tbody>{rows.map((r: any) => <tr><th><a href={`${r.url}#yearly`}>{r.brand}</a></th><td class="t">{r.plan}</td><td class="n">{yuan(r.month)}</td><td class="n">{yuan(r.year)}</td><td class="n">{r.ratio} 个月</td><td class="n">第 {r.months} 个月</td><td class="n">{yuan(r.stopCost)}</td></tr>)}</tbody>
+  </table></div>
+  <p>分布：{distText}。年付折得最多的是{low.map(planName).join('、')}，年付相当于 {low[0].ratio} 个月的月付；折得最少的是{high.map(planName).join('、')}，相当于 {high[0].ratio} 个月，要用到第 {high[0].months} 个月才省。</p>
+  <p>第 {STOP_AT} 个月停用多花的钱，金额最小的是{stopMin.map(planName).join('、')}，{yuan(stopEarly.stopCost.min)}；最大的是{stopMax.map(planName).join('、')}，{yuan(stopEarly.stopCost.max)}。</p>
+  {noYear.length > 0 && <p>另有 {noYear.length} 家的部分档位没有年付价（{nm(noYear)}），不在表里。</p>}
+
+  <h2>机场年付还是月付：先确定用几个月</h2>
+  <p>年付不一定是长周期里花钱最少的。资料里的实例：</p>
+  <ul>
+    {sogoOk && <li><strong>{bySlug.sogo.name}{sogo.name}</strong>：半年付 {yuan(sogo.prices.half)}，年付 {yuan(sogo.prices.year)}。连续买两次半年付是 {yuan(sogo.prices.half * 2)}，比年付少 {yuan(sogo.prices.year - sogo.prices.half * 2)}，中途还可以停。</li>}
+    <li><strong>{bySlug.guangsu.name}{gs.name}</strong>：月付 {yuan(gs.prices.month)}，季付 {yuan(gs.prices.quarter)}，半年付 {yuan(gs.prices.half)}，年付 {yuan(gs.prices.year)}。半年付相当于 {round2(gs.prices.half / gs.prices.month)} 个月的月付，打算用 5 个月的话，花钱最少的是{gs5.label}（{yuan(gs5.total)}）。</li>
+  </ul>
+  <p>先确定自己大概用几个月，再去比各个周期，顺序不要反过来。任选一档、填月数，<a href="/calculator/">月付年付费用计算器</a>会把各周期的总支出算出来。</p>
+
+  <h2>机场年付风险：付款前想清楚四个变数</h2>
+  <ol>
+    <li><strong>你自己会不会停。</strong>出国、换工作、换了别的方案，剩下的月份就白付了。</li>
+    <li><strong>服务会不会变。</strong>已付款周期内线路、节点、套餐是否保持不变，资料未写。{N} 家里有 {stopEarly.founded2026.length} 家成立于 2026 年，到统计基准日运营不满一年。</li>
+    <li><strong>能不能退。</strong>{refund.groups.ask.length} 家的退款要问客服。年付前把条件问成文字；问不到的，按不能退来算。</li>
+    <li><strong>流量够不够。</strong>年付锁定的是档位。用量涨了以后怎么补，见<a href="/reading/overage-vs-upgrade/">临时超额与全年升档的成本比较</a>。</li>
+  </ol>
+  <p>顺序可以这样排：先月付一到两个月，在自己常用的时段确认没有问题，再对照上表决定换不换长周期。</p>
+</Article>
